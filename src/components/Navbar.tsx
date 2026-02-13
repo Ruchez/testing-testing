@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 
 export default function Navbar() {
-    const { user } = useAuth();
+    const { user, profile } = useAuth();
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [scrolled, setScrolled] = useState(false);
 
@@ -16,29 +16,32 @@ export default function Navbar() {
     }, []);
 
     const AuthButton = ({ mobile = false }) => {
-        if (user) {
-            return (
-                <Link
-                    to="/c/stores"
-                    onClick={() => mobile && setMobileMenuOpen(false)}
-                    className={`
-                        ${mobile ? 'py-6 text-center text-[10px] font-bold uppercase tracking-[0.5em] bg-[#4A90E2] text-white rounded-full' : 'hidden md:flex items-center justify-center px-10 py-3.5 rounded-full text-[10px] font-bold uppercase tracking-[0.4em] transition-all duration-500 bg-[#4A90E2] text-white hover:scale-[1.02]'}
-                    `}
-                >
-                    ENTER APP
-                </Link>
-            );
-        }
+        const firstName = profile?.full_name?.split(' ')[0];
+        const buttonText = user ? (firstName || 'ACCOUNT') : 'Login';
+        const targetPath = user ? '/c/stores' : '/login';
+
+        const baseClasses = mobile
+            ? 'py-6 text-center text-[10px] font-bold uppercase tracking-[0.5em] rounded-full'
+            : 'hidden md:flex items-center justify-center px-10 py-3.5 rounded-full text-[10px] font-bold uppercase tracking-[0.4em] transition-all duration-500 ';
+
+        const activeStyles = mobile
+            ? (user ? 'bg-[#4A90E2] text-white' : 'bg-white text-black')
+            : (scrolled
+                ? 'bg-white text-black hover:bg-[#4A90E2] hover:text-white shadow-lg'
+                : 'bg-white/5 text-white hover:bg-white hover:text-black border border-white/10 hover:border-transparent');
 
         return (
             <Link
-                to="/login"
+                to={targetPath}
                 onClick={() => mobile && setMobileMenuOpen(false)}
-                className={`
-                    ${mobile ? 'py-6 text-center text-[10px] font-bold uppercase tracking-[0.5em] bg-white text-black rounded-full' : 'hidden md:flex items-center justify-center px-10 py-3.5 rounded-full text-[10px] font-bold uppercase tracking-[0.4em] transition-all duration-500 ' + (scrolled ? 'bg-white text-black hover:bg-[#4A90E2] hover:text-white' : 'bg-white/5 text-white hover:bg-white hover:text-black border border-white/10 hover:border-transparent')}
-                `}
+                className={`${baseClasses} ${activeStyles} group`}
             >
-                Login
+                <span className="flex items-center gap-2">
+                    {buttonText}
+                    {user && !mobile && (
+                        <ArrowRight size={12} className="opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300" />
+                    )}
+                </span>
             </Link>
         );
     };
@@ -111,7 +114,7 @@ export default function Navbar() {
                                 to="/c/stores"
                                 className="md:hidden flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#4A90E2]"
                             >
-                                GO <ArrowRight size={14} />
+                                {profile?.full_name?.split(' ')[0] || 'App'} <ArrowRight size={14} />
                             </Link>
                         )}
                     </div>
