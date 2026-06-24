@@ -3,10 +3,26 @@ import {
     Users,
     ChevronRight,
     Plus,
-    Gift
+    Gift,
+    X
 } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { Order } from '../../types/schema';
 
-export default function MarketingView() {
+interface MarketingViewProps {
+    orders?: Order[];
+}
+
+export default function MarketingView({ orders = [] }: MarketingViewProps) {
+    const [isCreating, setIsCreating] = useState(false);
+
+    // Calculate Reach Metrics
+    const { uniqueCustomers, totalRevenue } = useMemo(() => {
+        const customers = new Set(orders.map(o => o.customer.phone));
+        const revenue = orders.reduce((sum, o) => sum + o.total, 0);
+        return { uniqueCustomers: customers.size, totalRevenue: revenue };
+    }, [orders]);
+
     return (
         <div className="space-y-12">
             {/* Header */}
@@ -15,17 +31,48 @@ export default function MarketingView() {
                     <h2 className="text-4xl font-heading font-light tracking-tight text-black">Growth Lab<span className="text-[#D4AF37]">.</span></h2>
                     <p className="text-gray-400 text-xs font-bold uppercase tracking-widest mt-2">Promotions & Audience insights</p>
                 </div>
-                <button className="bg-black text-white px-8 py-4 rounded-2xl font-black text-xs uppercase tracking-[0.2em] flex items-center gap-2 hover:bg-[#D4AF37] hover:text-black transition-all shadow-lg">
-                    <Plus size={16} /> Create Campaign
+                <button
+                    onClick={() => setIsCreating(!isCreating)}
+                    className="bg-black text-white px-8 py-4 rounded-2xl font-black text-xs uppercase tracking-[0.2em] flex items-center gap-2 hover:bg-[#D4AF37] hover:text-black transition-all shadow-lg"
+                >
+                    {isCreating ? <X size={16} /> : <Plus size={16} />}
+                    {isCreating ? 'Cancel' : 'Create Campaign'}
                 </button>
             </div>
+
+            {/* NEW CAMPAIGN FORM (Collapsible) */}
+            {isCreating && (
+                <div className="bg-gray-50 border border-gray-200 p-8 rounded-3xl animate-in slide-in-from-top-4 fade-in duration-300">
+                    <h3 className="font-heading font-bold text-xl mb-6">Launch New Campaign</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div>
+                            <label className="block text-xs font-bold uppercase tracking-widest text-gray-500 mb-2">Campaign Name</label>
+                            <input type="text" placeholder="e.g. Weekend Flash Sale" className="w-full p-4 bg-white border border-gray-200 rounded-xl focus:outline-none focus:border-black transition-colors" />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold uppercase tracking-widest text-gray-500 mb-2">Discount Type</label>
+                            <select className="w-full p-4 bg-white border border-gray-200 rounded-xl focus:outline-none focus:border-black transition-colors">
+                                <option>Percentage Off (%)</option>
+                                <option>Fixed Amount Off (KES)</option>
+                                <option>Buy 1 Get 1 Free</option>
+                                <option>Free Delivery</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div className="flex justify-end">
+                        <button className="px-8 py-3 bg-[#D4AF37] text-black font-bold uppercase tracking-widest text-xs rounded-xl hover:bg-black hover:text-white transition-colors">
+                            Launch Promo
+                        </button>
+                    </div>
+                </div>
+            )}
 
             {/* Campaign HUD */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {[
-                    { label: 'Active Reach', value: '4.2k', sub: 'Customers', icon: Users, color: 'text-blue-500' },
-                    { label: 'Promo ROI', value: '320%', sub: 'Last 7 days', icon: TrendingUp, color: 'text-green-500' },
-                    { label: 'Vouchers Used', value: '182', sub: 'Today', icon: Gift, color: 'text-[#D4AF37]' },
+                    { label: 'Active Reach', value: uniqueCustomers.toString(), sub: 'Unique Customers', icon: Users, color: 'text-blue-500' },
+                    { label: 'Est. LTV', value: `KES ${uniqueCustomers > 0 ? Math.round(totalRevenue / uniqueCustomers).toLocaleString() : 0}`, sub: 'Rev. Per Customer', icon: TrendingUp, color: 'text-green-500' },
+                    { label: 'Vouchers Used', value: '182', sub: 'Global Usage', icon: Gift, color: 'text-[#D4AF37]' },
                 ].map((stat, i) => (
                     <div key={i} className="bg-white p-8 border border-gray-100 shadow-sm relative overflow-hidden group hover:shadow-xl transition-all">
                         <stat.icon className={`absolute -right-4 -bottom-4 w-24 h-24 opacity-[0.03] ${stat.color} group-hover:scale-110 transition-transform`} />

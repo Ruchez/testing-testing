@@ -7,13 +7,27 @@ import {
     Clock,
     ArrowUpRight
 } from 'lucide-react';
-import { MerchantType } from './ProductsView';
+import { useMemo } from 'react';
+import { MerchantType, Order } from '../../types/schema';
 
 interface ReportsViewProps {
     merchantType: MerchantType;
+    orders?: Order[];
 }
 
-export default function ReportsView({ merchantType }: ReportsViewProps) {
+export default function ReportsView({ merchantType, orders = [] }: ReportsViewProps) {
+
+    // Calculate High Level Metrics
+    const { totalSales, avgOrderValue, totalOrders } = useMemo(() => {
+        const total = orders.reduce((sum, o) => sum + o.total, 0);
+        const count = orders.length;
+        return {
+            totalSales: total,
+            avgOrderValue: count > 0 ? Math.round(total / count) : 0,
+            totalOrders: count
+        };
+    }, [orders]);
+
     return (
         <div className="space-y-8">
             {/* Header */}
@@ -36,9 +50,9 @@ export default function ReportsView({ merchantType }: ReportsViewProps) {
             {/* HIGH LEVEL METRICS */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 {[
-                    { label: 'Total Sales', value: 'KES 450k', growth: '+12%', icon: TrendingUp, active: true },
-                    { label: 'Avg Order Value', value: 'KES 1,250', growth: '-2%', icon: TrendingDown, active: false },
-                    { label: 'Retention Rate', value: '68%', growth: '+5%', icon: Users, active: false },
+                    { label: 'Total Sales', value: `KES ${totalSales.toLocaleString()}`, growth: '+12%', icon: TrendingUp, active: true },
+                    { label: 'Avg Order Value', value: `KES ${avgOrderValue.toLocaleString()}`, growth: '-2%', icon: TrendingDown, active: false },
+                    { label: 'Active Orders', value: totalOrders.toString(), growth: '+5%', icon: Users, active: false },
                     { label: 'Peak Hour', value: '7:00 PM', growth: 'Fri-Sat', icon: Clock, active: false },
                 ].map((stat, i) => (
                     <div key={i} className={`p-6 border ${stat.active ? 'bg-black text-white border-black' : 'bg-white border-gray-200'} rounded-2xl group`}>
@@ -93,23 +107,23 @@ export default function ReportsView({ merchantType }: ReportsViewProps) {
                     {/* SUPERMARKET SPECIFICS */}
                     {(merchantType === 'Supermarket' || merchantType === 'Pharmacy') && (
                         <>
-                            {/* Expiry Alerts */}
-                            <div className="bg-red-50 border border-red-100 p-6 rounded-2xl">
+                            {/* Clearance Management */}
+                            <div className="bg-orange-50 border border-orange-100 p-6 rounded-2xl">
                                 <div className="flex items-center gap-3 mb-2">
-                                    <div className="p-2 bg-white rounded-full text-red-500 shadow-sm"><AlertTriangle size={16} /></div>
-                                    <h4 className="font-bold text-red-900 text-sm uppercase tracking-wide">Near Expiry</h4>
+                                    <div className="p-2 bg-white rounded-full text-orange-500 shadow-sm"><AlertTriangle size={16} /></div>
+                                    <h4 className="font-bold text-orange-900 text-sm uppercase tracking-wide">Clearance Candidates</h4>
                                 </div>
-                                <p className="text-xs text-red-700 mb-4">12 Batches expiring within 7 days.</p>
+                                <p className="text-xs text-orange-700 mb-4">Stock with low turnover in last 30 days.</p>
                                 <div className="space-y-2">
-                                    {['Fresh Milk (4 days)', 'Yoghurt (6 days)', 'Bread (2 days)'].map((item, i) => (
-                                        <div key={i} className="bg-white/50 p-2 rounded text-xs font-mono font-medium text-red-800 flex justify-between">
+                                    {['Imported Cereal (Overstocked)', 'Holiday Chocolates', 'Premium Dog Food'].map((item, i) => (
+                                        <div key={i} className="bg-white/50 p-2 rounded text-xs font-mono font-medium text-orange-800 flex justify-between">
                                             <span>{item}</span>
-                                            <span className="font-bold text-red-500">-50% OFF?</span>
+                                            <span className="font-bold text-orange-500">Rec: -30% OFF</span>
                                         </div>
                                     ))}
                                 </div>
-                                <button className="w-full mt-4 py-2 bg-red-500 text-white rounded text-xs font-bold uppercase tracking-widest hover:bg-black transition-colors">
-                                    Promote to Clear
+                                <button className="w-full mt-4 py-2 bg-orange-500 text-white rounded text-xs font-bold uppercase tracking-widest hover:bg-black transition-colors">
+                                    Create Clearance Sale
                                 </button>
                             </div>
 

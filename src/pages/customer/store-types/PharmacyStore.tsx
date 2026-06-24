@@ -1,12 +1,13 @@
-import Footer from '../../../components/Footer';
+import Footer from '../../../components/layout/Footer';
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
 import { Plus, Minus, Clock, MapPin, Search, ShoppingBag, Menu, X, User, Heart, CreditCard } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useCart } from '../../../context/CartContext';
-import LocationModal from '../../../components/LocationModal';
-import ProfileModal from '../../../components/ProfileModal';
-import GlassCart from '../../../components/GlassCart';
+import LocationModal from '../../../components/marketing/LocationModal';
+import ProfileModal from '../../../components/ui/shared/ProfileModal';
+import GlassCart from '../../../components/ui/shared/GlassCart';
+import { useAuth } from '../../../context/AuthContext';
 
 interface PharmacyStoreProps {
     merchant: any;
@@ -39,6 +40,7 @@ const staggerItem = {
 
 export default function PharmacyStore({ merchant, products }: PharmacyStoreProps) {
     const navigate = useNavigate();
+    const { profile } = useAuth();
     const { addItem, updateQuantity, items, itemCount } = useCart();
     const [selectedCategory, setSelectedCategory] = useState('Featured items');
     const [searchTerm, setSearchTerm] = useState('');
@@ -98,8 +100,11 @@ export default function PharmacyStore({ merchant, products }: PharmacyStoreProps
     return (
         <div className="min-h-screen font-sans selection:bg-black selection:text-white relative bg-black">
 
-            {/* 1. HEADER & ORIGIN - BLUE SECTION (#4A90E2) */}
-            <section className="relative bg-[#4A90E2] text-white pt-6 pb-24 px-6 lg:px-12 overflow-hidden">
+            {/* 1. HEADER & ORIGIN - DYNAMIC BRANDING */}
+            <section
+                className="relative text-white pt-6 pb-24 px-6 lg:px-12 overflow-hidden"
+                style={{ backgroundColor: merchant.branding?.primaryColor || '#4A90E2' }}
+            >
                 <div className="absolute inset-0 z-[5] opacity-[0.05] pointer-events-none bg-[url('https://grainy-gradients.vercel.app/noise.svg')] bg-repeat mix-blend-overlay" />
 
                 {/* Brand Top Nav */}
@@ -129,7 +134,7 @@ export default function PharmacyStore({ merchant, products }: PharmacyStoreProps
                         <Search size={12} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30" />
                         <input
                             type="text"
-                            placeholder={`Search health & wellness...`}
+                            placeholder={merchant.customSettings?.searchPlaceholder || "Search health & wellness..."}
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                             className="w-full pl-10 pr-4 py-2.5 bg-white/5 border border-white/10 backdrop-blur-md rounded-full outline-none focus:bg-white/10 transition-all text-xs placeholder:text-white/20"
@@ -147,9 +152,13 @@ export default function PharmacyStore({ merchant, products }: PharmacyStoreProps
                         </div>
                         <div
                             onClick={() => setIsProfileOpen(true)}
-                            className="hidden sm:flex w-10 h-10 bg-white/10 text-white/70 rounded-lg items-center justify-center border border-white/10 cursor-pointer hover:bg-white/20 transition-colors"
+                            className="hidden sm:flex w-10 h-10 bg-white/10 text-white rounded-lg items-center justify-center border border-white/10 cursor-pointer hover:bg-white/20 transition-all hover:scale-105 active:scale-95"
                         >
-                            <User size={18} />
+                            {profile?.full_name ? (
+                                <span className="text-xs font-black">{profile.full_name.charAt(0).toUpperCase()}</span>
+                            ) : (
+                                <User size={18} className="opacity-70" />
+                            )}
                         </div>
                     </div>
                 </div>
@@ -212,12 +221,26 @@ export default function PharmacyStore({ merchant, products }: PharmacyStoreProps
 
                                 <div className="mt-auto pt-8 border-t border-black/5">
                                     <div className="flex items-center gap-4 mb-4 px-4">
-                                        <div className="w-10 h-10 bg-black/5 rounded-full flex items-center justify-center">
-                                            <User size={18} className="text-black/40" />
+                                        <div
+                                            className="w-10 h-10 rounded-full flex items-center justify-center border"
+                                            style={{
+                                                backgroundColor: `${merchant.branding?.primaryColor || '#4A90E2'}1A`,
+                                                borderColor: `${merchant.branding?.primaryColor || '#4A90E2'}33`
+                                            }}
+                                        >
+                                            {profile?.full_name ? (
+                                                <span className="text-xs font-black" style={{ color: merchant.branding?.primaryColor || '#4A90E2' }}>{profile.full_name.charAt(0).toUpperCase()}</span>
+                                            ) : (
+                                                <User size={18} style={{ color: merchant.branding?.primaryColor || '#4A90E2' }} />
+                                            )}
                                         </div>
                                         <div>
-                                            <div className="text-[10px] font-black uppercase tracking-widest text-black/80">Guest Account</div>
-                                            <div className="text-[9px] font-bold text-black/40">Sign in to earn points</div>
+                                            <div className="text-[10px] font-black uppercase tracking-widest text-black/80">
+                                                {profile?.full_name || 'Adventurer'}
+                                            </div>
+                                            <div className="text-[9px] font-bold uppercase tracking-widest" style={{ color: merchant.branding?.primaryColor || '#4A90E2' }}>
+                                                {profile?.loyalty_tier || 'Standard'} Tier
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -230,37 +253,60 @@ export default function PharmacyStore({ merchant, products }: PharmacyStoreProps
                 <div className="max-w-7xl mx-auto relative z-20 mb-8">
                     <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
                         <div>
-                            <span className="text-[10px] font-black uppercase tracking-[0.4em] text-[#D4AF37] block mb-4">The Apothecary</span>
+                            <span className="text-[10px] font-black uppercase tracking-[0.4em] block mb-4" style={{ color: merchant.branding?.secondaryColor || '#D4AF37' }}>{merchant.customSettings?.storeTagline || 'The Apothecary'}</span>
+                            {merchant.customSettings?.pharmacistName && (
+                                <div className="flex items-center gap-2 mb-4">
+                                    <div className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
+                                    <span className="text-[10px] font-bold uppercase tracking-widest text-white/60">Pharmacist: {merchant.customSettings.pharmacistName} <span className="text-white/30">{merchant.customSettings?.pharmacistLicense ? `(Lic #${merchant.customSettings.pharmacistLicense})` : ''}</span></span>
+                                </div>
+                            )}
                             <h1 className="text-5xl md:text-8xl font-heading font-light tracking-tighter text-white leading-[0.85]">
-                                {merchant?.businessName || 'PHARMACY'}<span className="text-[#D4AF37]">.</span>
+                                {merchant?.businessName || 'PHARMACY'}<span style={{ color: merchant.branding?.secondaryColor || '#D4AF37' }}>.</span>
                             </h1>
-                            <div className="flex items-center gap-6 mt-10 text-[11px] font-black uppercase tracking-widest text-white/40">
-                                <div className="flex items-center gap-2 uppercase">
-                                    <Heart size={12} className="text-[#D4AF37]" /> Trusted Care
-                                </div>
-                                <div className="flex items-center gap-2 uppercase">
-                                    <Clock size={12} className="text-[#D4AF37]" /> 24/7 Availability
-                                </div>
-                                <div className="flex items-center gap-2 uppercase">
-                                    <CreditCard size={12} className="text-[#D4AF37]" /> Card Accepted
-                                </div>
+                            <div className="flex flex-wrap items-center gap-6 mt-10 text-[11px] font-black uppercase tracking-widest text-white/40">
+                                {merchant.customSettings?.showTrustedCare !== false && (
+                                    <div className="flex items-center gap-2 uppercase">
+                                        <Heart size={12} style={{ color: merchant.branding?.secondaryColor || '#D4AF37' }} /> Trusted Care
+                                    </div>
+                                )}
+                                {merchant.customSettings?.showAvailability !== false && (
+                                    <div className="flex items-center gap-2 uppercase">
+                                        <Clock size={12} style={{ color: merchant.branding?.secondaryColor || '#D4AF37' }} /> 24/7 Availability
+                                    </div>
+                                )}
+                                {merchant.customSettings?.acceptInsurance && (
+                                    <div className="flex items-center gap-2 uppercase">
+                                        <CreditCard size={12} style={{ color: merchant.branding?.secondaryColor || '#D4AF37' }} /> Insurance Accepted
+                                    </div>
+                                )}
+                                {merchant.customSettings?.showCardAccepted !== false && !merchant.customSettings?.acceptInsurance && (
+                                    <div className="flex items-center gap-2 uppercase">
+                                        <CreditCard size={12} style={{ color: merchant.branding?.secondaryColor || '#D4AF37' }} /> Card Accepted
+                                    </div>
+                                )}
                             </div>
                         </div>
                         <p className="text-white/30 text-xs md:text-sm max-w-sm font-medium leading-relaxed opacity-80">
-                            Expertly curated health and wellness essentials. From life-saving medicines to premium personal care, delivered with speed and discretion.
+                            {merchant.customSettings?.atmosphericDescription || 'Expertly curated health and wellness essentials. From life-saving medicines to premium personal care, delivered with speed and discretion.'}
                         </p>
                     </div>
                 </div>
 
-                <BottomCurve fill="#D4AF37" />
+                <BottomCurve fill={merchant.branding?.secondaryColor || "#D4AF37"} />
             </section>
 
-            {/* 2. GOLD SECTION - THE CLEAN REBUILD (#D4AF37) */}
-            <section className="relative bg-[#D4AF37] text-gray-900 pb-48 min-h-screen">
+            {/* 2. SECONDARY COLOR SECTION */}
+            <section
+                className="relative text-gray-900 pb-48 min-h-screen"
+                style={{ backgroundColor: merchant.branding?.secondaryColor || '#D4AF37' }}
+            >
                 <div className="absolute inset-0 z-0 opacity-[0.05] pointer-events-none bg-[url('https://grainy-gradients.vercel.app/noise.svg')] bg-repeat mix-blend-multiply" />
 
                 {/* MOBILE nav scroller (Sticky Dock) */}
-                <div className="lg:hidden sticky top-0 z-[150] bg-[#D4AF37] border-b border-black/[0.1] shadow-lg px-6">
+                <div
+                    className="lg:hidden sticky top-0 z-[150] border-b border-black/[0.1] shadow-lg px-6"
+                    style={{ backgroundColor: merchant.branding?.secondaryColor || '#D4AF37' }}
+                >
                     <div className="flex items-center gap-10 overflow-x-auto no-scrollbar py-6">
                         {categories.map((cat) => (
                             <button
@@ -392,7 +438,10 @@ export default function PharmacyStore({ merchant, products }: PharmacyStoreProps
 
                                     return (
                                         <motion.div key={cat} id={`section-${cat}`} variants={staggerItem} className="scroll-mt-24 pt-2">
-                                            <div className="lg:sticky lg:top-0 mb-8 lg:border-b border-black/5 pb-6 bg-[#D4AF37]/90 lg:backdrop-blur-md -mx-4 px-4 z-10">
+                                            <div
+                                                className="lg:sticky lg:top-0 mb-8 lg:border-b border-black/5 pb-6 lg:backdrop-blur-md -mx-4 px-4 z-10"
+                                                style={{ backgroundColor: `${merchant.branding?.secondaryColor || '#D4AF37'}E6` }}
+                                            >
                                                 <h2 className="text-2xl md:text-3xl font-heading font-black tracking-tight text-black uppercase">{cat}</h2>
                                             </div>
                                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
@@ -409,6 +458,11 @@ export default function PharmacyStore({ merchant, products }: PharmacyStoreProps
                                                             <div className="flex-1 px-4 py-2.5 min-w-0 flex flex-col justify-center">
                                                                 <h4 className="text-base font-heading font-black tracking-tight mb-0.5 line-clamp-1">{product.name}</h4>
                                                                 <div className="text-sm font-bold text-gray-900 mb-1">KES {product.price.toLocaleString()}</div>
+                                                                {product.isPrescriptionRequired && (
+                                                                    <div className="flex items-center gap-1 bg-red-50 text-red-600 px-2 py-0.5 rounded-md mb-1 w-fit">
+                                                                        <span className="text-[9px] font-black uppercase">⚕️ Rx Required</span>
+                                                                    </div>
+                                                                )}
                                                                 {product.description && (
                                                                     <p className="text-[11px] text-black/50 font-medium leading-[1.2] line-clamp-2">
                                                                         {product.description}
@@ -423,6 +477,15 @@ export default function PharmacyStore({ merchant, products }: PharmacyStoreProps
                                                                     alt={product.name}
                                                                     className="w-full h-full object-cover"
                                                                 />
+
+                                                                {/* Out of Stock Overlay */}
+                                                                {(product.stockLevel === 0 || !product.isAvailable) && (
+                                                                    <div className="absolute inset-0 bg-white/90 backdrop-blur-[1px] flex items-center justify-center">
+                                                                        <span className="bg-red-500 text-white text-[8px] font-black px-3 py-1 rounded-full shadow-lg">
+                                                                            {product.stockLevel === 0 ? 'OUT OF STOCK' : 'UNAVAILABLE'}
+                                                                        </span>
+                                                                    </div>
+                                                                )}
 
                                                                 {/* Floating Controls Overlapping Image */}
                                                                 <div className="absolute bottom-2 right-2 z-20">
@@ -449,7 +512,11 @@ export default function PharmacyStore({ merchant, products }: PharmacyStoreProps
                                                                     ) : (
                                                                         <button
                                                                             onClick={() => addItem(product)}
-                                                                            className="w-10 h-10 bg-white text-black rounded-full flex items-center justify-center shadow-lg border border-black/[0.03] hover:bg-black hover:text-white transition-all transform hover:scale-110 active:scale-95"
+                                                                            disabled={product.stockLevel === 0 || !product.isAvailable}
+                                                                            className={`w-10 h-10 rounded-full flex items-center justify-center shadow-lg border transition-all transform ${(product.stockLevel === 0 || !product.isAvailable)
+                                                                                ? 'bg-gray-300 text-gray-500 border-gray-400 cursor-not-allowed'
+                                                                                : 'bg-white text-black border-black/[0.03] hover:bg-black hover:text-white hover:scale-110 active:scale-95'
+                                                                                }`}
                                                                         >
                                                                             <Plus size={18} />
                                                                         </button>
@@ -474,7 +541,7 @@ export default function PharmacyStore({ merchant, products }: PharmacyStoreProps
             <Footer />
 
             {/* NEW GLASS CART (SHARED COMPONENT) */}
-            <GlassCart />
+            <GlassCart merchant={merchant} />
         </div>
     );
 }

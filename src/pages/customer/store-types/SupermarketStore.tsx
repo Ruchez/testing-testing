@@ -1,12 +1,13 @@
-import Footer from '../../../components/Footer';
+import Footer from '../../../components/layout/Footer';
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
 import { Plus, Minus, Search, ShoppingBag, Menu, X, User, Zap, Clock, Star, ArrowLeft, ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useCart } from '../../../context/CartContext';
-import LocationModal from '../../../components/LocationModal';
-import ProfileModal from '../../../components/ProfileModal';
-import GlassCart from '../../../components/GlassCart';
+import LocationModal from '../../../components/marketing/LocationModal';
+import ProfileModal from '../../../components/ui/shared/ProfileModal';
+import GlassCart from '../../../components/ui/shared/GlassCart';
+import { useAuth } from '../../../context/AuthContext';
 
 interface SupermarketStoreProps {
     merchant: any;
@@ -39,6 +40,7 @@ const staggerItem = {
 
 export default function SupermarketStore({ merchant = {}, products = [] }: SupermarketStoreProps) {
     const navigate = useNavigate();
+    const { profile } = useAuth();
     const { addItem, updateQuantity, itemCount, items = [] } = useCart();
     const [selectedCategory, setSelectedCategory] = useState('Featured items');
     const [searchTerm, setSearchTerm] = useState('');
@@ -54,7 +56,7 @@ export default function SupermarketStore({ merchant = {}, products = [] }: Super
     const categoricalTaxonomy = [
         'Shop your list', 'Deals', 'Fruits & Vegetables', 'Bakery', 'Beverages', 'Alcohol',
         'Fresh Food', 'Cleaning & Household', 'Frozen Food', 'Food Cupboard',
-        'Delicatessen Ss', 'Beauty & Personal Care', 'Bio & Organic Food', 'Baby Products',
+        'Delicatessen', 'Beauty & Personal Care', 'Bio & Organic Food', 'Baby Products',
         'Health & Fitness', 'Delicatessen Counter', 'Electronics & Appliances',
         'Pet Supplies', 'Stationery & School Supplies', 'Automotive', 'Home & Garden', 'Kiosk'
     ];
@@ -154,14 +156,39 @@ export default function SupermarketStore({ merchant = {}, products = [] }: Super
                                         exit={{ opacity: 0, scale: 0.8 }}
                                         whileHover={{ scale: 1.05 }}
                                         whileTap={{ scale: 0.95 }}
-                                        onClick={(e) => { e.stopPropagation(); addItem(product); }}
-                                        className="w-9 h-9 bg-white text-black rounded-full flex items-center justify-center shadow-[0_4px_16px_rgba(0,0,0,0.25)] transition-all"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            if (quantity >= (merchant.customSettings?.bulkPurchaseLimit || 10)) {
+                                                alert(`Limit of ${merchant.customSettings?.bulkPurchaseLimit || 10} per customer.`);
+                                                return;
+                                            }
+                                            addItem(product);
+                                        }}
+                                        disabled={product.stockLevel === 0 || !product.isAvailable}
+                                        className={`w-9 h-9 rounded-full flex items-center justify-center shadow-[0_4px_16px_rgba(0,0,0,0.25)] transition-all ${(product.stockLevel === 0 || !product.isAvailable)
+                                            ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                                            : 'bg-white text-black'
+                                            }`}
                                     >
                                         <Plus size={16} strokeWidth={3} />
                                     </motion.button>
                                 )}
                             </AnimatePresence>
                         </div>
+
+                        {/* Out of Stock / Unavailable Overlay */}
+                        {/* Out of Stock / Unavailable / Low Stock Overlay */}
+                        {(product.stockLevel === 0 || !product.isAvailable) ? (
+                            <div className="absolute inset-0 bg-white/90 backdrop-blur-[2px] flex items-center justify-center z-20 rounded-[2rem]">
+                                <span className="bg-red-500 text-white text-[8px] font-black px-3 py-1 rounded-full shadow-lg">
+                                    {product.stockLevel === 0 ? 'OUT OF STOCK' : 'UNAVAILABLE'}
+                                </span>
+                            </div>
+                        ) : (product.stockLevel > 0 && product.stockLevel <= (merchant.customSettings?.lowStockThreshold || 5)) && (
+                            <div className="absolute top-3 left-3 z-20 mt-6">
+                                <span className="bg-orange-500 text-white text-[8px] font-black px-2.5 py-1 rounded-full shadow-lg">LOW STOCK</span>
+                            </div>
+                        )}
                     </div>
 
                     {/* TEXT AREA - BOTTOM 25% INSIDE GLASS */}
@@ -188,8 +215,11 @@ export default function SupermarketStore({ merchant = {}, products = [] }: Super
     return (
         <div className="min-h-screen font-sans selection:bg-black selection:text-white relative bg-black">
 
-            {/* HEADER - BLUE (#4A90E2) restored */}
-            <section className="relative bg-[#4A90E2] text-white pt-6 pb-24 px-6 lg:px-12 overflow-hidden">
+            {/* HEADER - DYNAMIC BRANDING */}
+            <section
+                className="relative text-white pt-6 pb-24 px-6 lg:px-12 overflow-hidden"
+                style={{ backgroundColor: merchant.branding?.primaryColor || '#4A90E2' }}
+            >
                 <div className="absolute inset-0 z-[5] opacity-[0.05] pointer-events-none bg-[url('https://grainy-gradients.vercel.app/noise.svg')] bg-repeat mix-blend-overlay" />
 
                 <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 mb-2 relative z-30">
@@ -204,7 +234,16 @@ export default function SupermarketStore({ merchant = {}, products = [] }: Super
                     </div>
                     <div className="flex items-center gap-3">
                         <div className="relative w-10 h-10 bg-white text-black rounded-lg flex items-center justify-center shadow-lg"><ShoppingBag size={18} />{itemCount > 0 && <span className="absolute -top-2 -right-2 bg-[#D4AF37] text-white text-[10px] font-black w-5 h-5 rounded-full flex items-center justify-center shadow-lg border-2 border-white">{itemCount}</span>}</div>
-                        <div onClick={() => setIsProfileOpen(true)} className="hidden sm:flex w-10 h-10 bg-white/10 text-white/70 rounded-lg items-center justify-center border border-white/10 cursor-pointer hover:bg-white/20 transition-colors"><User size={18} /></div>
+                        <div
+                            onClick={() => setIsProfileOpen(true)}
+                            className="hidden sm:flex w-10 h-10 bg-white/10 text-white rounded-lg items-center justify-center border border-white/10 cursor-pointer hover:bg-white/20 transition-all hover:scale-105 active:scale-95"
+                        >
+                            {profile?.full_name ? (
+                                <span className="text-xs font-black">{profile.full_name.charAt(0).toUpperCase()}</span>
+                            ) : (
+                                <User size={18} className="opacity-70" />
+                            )}
+                        </div>
                     </div>
                 </div>
 
@@ -271,12 +310,26 @@ export default function SupermarketStore({ merchant = {}, products = [] }: Super
 
                                 <div className="mt-auto pt-8 border-t border-black/5">
                                     <div className="flex items-center gap-4 mb-4 px-4">
-                                        <div className="w-10 h-10 bg-black/5 rounded-full flex items-center justify-center">
-                                            <User size={18} className="text-black/40" />
+                                        <div
+                                            className="w-10 h-10 rounded-full flex items-center justify-center border"
+                                            style={{
+                                                backgroundColor: `${merchant.branding?.primaryColor || '#4A90E2'}1A`,
+                                                borderColor: `${merchant.branding?.primaryColor || '#4A90E2'}33`
+                                            }}
+                                        >
+                                            {profile?.full_name ? (
+                                                <span className="text-xs font-black" style={{ color: merchant.branding?.primaryColor || '#4A90E2' }}>{profile.full_name.charAt(0).toUpperCase()}</span>
+                                            ) : (
+                                                <User size={18} style={{ color: merchant.branding?.primaryColor || '#4A90E2' }} />
+                                            )}
                                         </div>
                                         <div>
-                                            <div className="text-[10px] font-black uppercase tracking-widest text-black/80">Guest Account</div>
-                                            <div className="text-[9px] font-bold text-black/40">Sign in to earn points</div>
+                                            <div className="text-[10px] font-black uppercase tracking-widest text-black/80">
+                                                {profile?.full_name || 'Adventurer'}
+                                            </div>
+                                            <div className="text-[9px] font-bold uppercase tracking-widest" style={{ color: merchant.branding?.primaryColor || '#4A90E2' }}>
+                                                {profile?.loyalty_tier || 'Standard'} Tier
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -292,28 +345,34 @@ export default function SupermarketStore({ merchant = {}, products = [] }: Super
                     </motion.h1>
                     <div className="flex flex-wrap items-center gap-x-8 gap-y-4 mt-12 text-white/70">
                         <div className="flex items-center gap-3">
-                            <Clock size={16} className="text-[#D4AF37]" />
-                            <div><span className="block text-[8px] font-black uppercase opacity-40">Arrival</span><span className="text-[10px] font-bold">11:03 AM</span></div>
+                            <Clock size={16} style={{ color: merchant.branding?.secondaryColor || '#D4AF37' }} />
+                            <div><span className="block text-[8px] font-black uppercase opacity-40">Arrival</span><span className="text-[10px] font-bold">{merchant.customSettings?.arrivalTime || '11:03 AM'}</span></div>
                         </div>
                         <div className="flex items-center gap-3">
-                            <Zap size={16} className="text-[#D4AF37]" />
-                            <div><span className="block text-[8px] font-black uppercase opacity-40">Priority</span><span className="text-[10px] font-bold">23 min</span></div>
+                            <Zap size={16} style={{ color: merchant.branding?.secondaryColor || '#D4AF37' }} />
+                            <div><span className="block text-[8px] font-black uppercase opacity-40">Priority</span><span className="text-[10px] font-bold">{merchant.customSettings?.priorityLabel || '23 min'}</span></div>
                         </div>
                         <div className="flex items-center gap-3">
-                            <Star size={16} className="text-[#D4AF37]" />
-                            <div><span className="block text-[8px] font-black uppercase opacity-40">Ratings</span><span className="text-[10px] font-bold">4.5 (2k+)</span></div>
+                            <Star size={16} style={{ color: merchant.branding?.secondaryColor || '#D4AF37' }} />
+                            <div><span className="block text-[8px] font-black uppercase opacity-40">Ratings</span><span className="text-[10px] font-bold">{merchant.customSettings?.rating || '4.5 (2k+)'}</span></div>
                         </div>
                     </div>
                 </div>
 
-                <BottomCurve fill="#D4AF37" />
+                <BottomCurve fill={merchant.branding?.secondaryColor || "#D4AF37"} />
             </section>
 
-            {/* CONTENT - GOLD (#D4AF37) */}
-            <section className="relative bg-[#D4AF37] text-gray-900 pb-48 min-h-screen">
+            {/* CONTENT - DYNAMIC SECONDARY COLOR */}
+            <section
+                className="relative text-gray-900 pb-48 min-h-screen"
+                style={{ backgroundColor: merchant.branding?.secondaryColor || '#D4AF37' }}
+            >
                 <div className="absolute inset-0 z-0 opacity-[0.05] pointer-events-none bg-[url('https://grainy-gradients.vercel.app/noise.svg')] bg-repeat" />
                 {/* MOBILE nav scroller (Sticky Dock) */}
-                <div className="lg:hidden sticky top-0 z-[150] bg-[#D4AF37] border-b border-black/[0.1] shadow-lg px-6">
+                <div
+                    className="lg:hidden sticky top-0 z-[150] border-b border-black/[0.1] shadow-lg px-6"
+                    style={{ backgroundColor: merchant.branding?.secondaryColor || '#D4AF37' }}
+                >
                     <div className="flex items-center gap-10 overflow-x-auto no-scrollbar py-6">
                         {categories.map((cat) => (
                             <button
@@ -355,7 +414,7 @@ export default function SupermarketStore({ merchant = {}, products = [] }: Super
                                         <div className="mb-6 relative">
                                             <Search size={12} className="absolute left-0 top-2.5 text-black/20" />
                                             <input type="text" placeholder="Search aisles..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
-                                                className="w-full bg-transparent border-b border-black/10 py-2 pl-6 text-[10px] font-black uppercase tracking-widest outline-none transition-all" />
+                                                className="w-full bg-transparent border-b border-black/10 py-2 pl-6 text-[10px] font-black uppercase tracking-widest outline-none transition-all focus:border-black" />
                                         </div>
                                         {categories.map((cat) => (
                                             <button key={cat} onClick={() => {
@@ -380,7 +439,7 @@ export default function SupermarketStore({ merchant = {}, products = [] }: Super
                                     /* DEEP DIVE VIEW */
                                     <motion.div key="deepdive" initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }} className="space-y-12">
                                         <div className="flex items-center justify-between border-b border-black/10 pb-8 px-1">
-                                            <h2 className="text-3xl font-heading font-black tracking-tighter uppercase">{viewingCategoryDeepDive === 'Almost anything, delivered' ? 'Market Specials' : viewingCategoryDeepDive}</h2>
+                                            <h2 className="text-3xl font-heading font-black tracking-tighter uppercase">{viewingCategoryDeepDive === 'Almost anything, delivered' ? (merchant.customSettings?.specialsTitle || 'Market Specials') : viewingCategoryDeepDive}</h2>
                                             <button onClick={() => setViewingCategoryDeepDive(null)} className="w-12 h-12 rounded-full bg-black text-white flex items-center justify-center shadow-2xl hover:scale-110 active:scale-95 transition-all"><X size={24} /></button>
                                         </div>
                                         <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10 gap-4 md:gap-6">
@@ -398,10 +457,10 @@ export default function SupermarketStore({ merchant = {}, products = [] }: Super
                                         {/* HORIZONTAL FEATURED SECTION */}
                                         <div id="section-Almost anything, delivered" className="mb-32">
                                             <div className="flex items-center justify-between mb-8">
-                                                <h2 className="text-2xl md:text-3xl font-heading font-black tracking-tight uppercase text-black">Market Specials</h2>
+                                                <h2 className="text-2xl md:text-3xl font-heading font-black tracking-tight uppercase text-black">{merchant.customSettings?.specialsTitle || 'Market Specials'}</h2>
                                                 <button onClick={() => setViewingCategoryDeepDive('Almost anything, delivered')} className="group flex items-center gap-4 py-2 relative">
                                                     <span className="text-[9px] font-black uppercase tracking-[0.4em] text-black/60 group-hover:text-black transition-colors whitespace-nowrap">
-                                                        Explore Specials
+                                                        Explore {merchant.customSettings?.specialsTitle || 'Specials'}
                                                     </span>
                                                     <div className="w-8 h-8 rounded-full border border-black/10 flex items-center justify-center group-hover:bg-black group-hover:text-white transition-all">
                                                         <ArrowRight size={14} />
@@ -428,7 +487,10 @@ export default function SupermarketStore({ merchant = {}, products = [] }: Super
 
                                                 return (
                                                     <motion.div key={cat} id={`section-${cat}`} variants={staggerItem} className="scroll-mt-24 pt-2">
-                                                        <div className="lg:sticky lg:top-0 mb-8 lg:border-b border-black/5 pb-4 bg-[#D4AF37]/90 lg:backdrop-blur-md -mx-4 px-4 overflow-visible z-10">
+                                                        <div
+                                                            className="lg:sticky lg:top-0 mb-8 lg:border-b border-black/5 pb-4 lg:backdrop-blur-md -mx-4 px-4 overflow-visible z-10"
+                                                            style={{ backgroundColor: `${merchant.branding?.secondaryColor || '#D4AF37'}E6` }}
+                                                        >
                                                             <div className="flex items-center justify-between">
                                                                 <h2 className="text-2xl md:text-3xl font-heading font-black tracking-tight uppercase text-black">{cat}</h2>
                                                                 <button
@@ -463,7 +525,7 @@ export default function SupermarketStore({ merchant = {}, products = [] }: Super
             <ProfileModal isOpen={isProfileOpen} onClose={() => setIsProfileOpen(false)} />
 
             {/* NEW GLASS CART (SHARED COMPONENT) */}
-            <GlassCart />
+            <GlassCart merchant={merchant} />
         </div>
     );
 }

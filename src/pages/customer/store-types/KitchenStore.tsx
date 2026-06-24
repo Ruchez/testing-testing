@@ -1,12 +1,13 @@
-import Footer from '../../../components/Footer';
+import Footer from '../../../components/layout/Footer';
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
-import { Plus, Minus, Clock, MapPin, CreditCard, Search, ShoppingBag, Menu, X, User } from 'lucide-react';
+import { Plus, Minus, Clock, MapPin, Search, ShoppingBag, Menu, X, User, Heart } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useCart } from '../../../context/CartContext';
-import LocationModal from '../../../components/LocationModal';
-import ProfileModal from '../../../components/ProfileModal';
-import GlassCart from '../../../components/GlassCart';
+import LocationModal from '../../../components/marketing/LocationModal';
+import ProfileModal from '../../../components/ui/shared/ProfileModal';
+import GlassCart from '../../../components/ui/shared/GlassCart';
+import { useAuth } from '../../../context/AuthContext';
 
 interface KitchenStoreProps {
     merchant: any;
@@ -39,6 +40,7 @@ const staggerItem = {
 
 export default function KitchenStore({ merchant, products }: KitchenStoreProps) {
     const navigate = useNavigate();
+    const { profile } = useAuth();
     const { addItem, items, updateQuantity, itemCount } = useCart();
     const [selectedCategory, setSelectedCategory] = useState('Featured items');
     const [searchTerm, setSearchTerm] = useState('');
@@ -102,8 +104,11 @@ export default function KitchenStore({ merchant, products }: KitchenStoreProps) 
     return (
         <div className="min-h-screen font-sans selection:bg-black selection:text-white relative bg-black">
 
-            {/* 1. HEADER & ORIGIN - BLUE SECTION (Ported from StoreListing) */}
-            <section className="relative bg-[#4A90E2] text-white pt-6 pb-24 px-6 lg:px-12 overflow-hidden">
+            {/* 1. HEADER & ORIGIN - DYNAMIC BRANDING */}
+            <section
+                className="relative text-white pt-6 pb-24 px-6 lg:px-12 overflow-hidden"
+                style={{ backgroundColor: merchant.branding?.primaryColor || '#4A90E2' }}
+            >
                 <div className="absolute inset-0 z-[5] opacity-[0.05] pointer-events-none bg-[url('https://grainy-gradients.vercel.app/noise.svg')] bg-repeat mix-blend-overlay" />
 
                 {/* Brand Top Nav */}
@@ -154,9 +159,13 @@ export default function KitchenStore({ merchant, products }: KitchenStoreProps) 
                         </div>
                         <div
                             onClick={() => setIsProfileOpen(true)}
-                            className="hidden sm:flex w-10 h-10 bg-white/10 text-white/70 rounded-lg items-center justify-center border border-white/10 cursor-pointer hover:bg-white/20 transition-colors"
+                            className="hidden sm:flex w-10 h-10 bg-white/10 text-white rounded-lg items-center justify-center border border-white/10 cursor-pointer hover:bg-white/20 transition-all hover:scale-105 active:scale-95"
                         >
-                            <User size={18} />
+                            {profile?.full_name ? (
+                                <span className="text-xs font-black">{profile.full_name.charAt(0).toUpperCase()}</span>
+                            ) : (
+                                <User size={18} className="opacity-70" />
+                            )}
                         </div>
                     </div>
                 </div>
@@ -224,12 +233,26 @@ export default function KitchenStore({ merchant, products }: KitchenStoreProps) 
 
                                 <div className="mt-auto pt-8 border-t border-black/5">
                                     <div className="flex items-center gap-4 mb-4 px-4">
-                                        <div className="w-10 h-10 bg-black/5 rounded-full flex items-center justify-center">
-                                            <User size={18} className="text-black/40" />
+                                        <div
+                                            className="w-10 h-10 rounded-full flex items-center justify-center border"
+                                            style={{
+                                                backgroundColor: `${merchant.branding?.primaryColor || '#00A082'}1A`,
+                                                borderColor: `${merchant.branding?.primaryColor || '#00A082'}33`
+                                            }}
+                                        >
+                                            {profile?.full_name ? (
+                                                <span className="text-xs font-black" style={{ color: merchant.branding?.primaryColor || '#00A082' }}>{profile.full_name.charAt(0).toUpperCase()}</span>
+                                            ) : (
+                                                <User size={18} style={{ color: merchant.branding?.primaryColor || '#00A082' }} />
+                                            )}
                                         </div>
                                         <div>
-                                            <div className="text-[10px] font-black uppercase tracking-widest text-black/80">Guest Account</div>
-                                            <div className="text-[9px] font-bold text-black/40">Sign in to earn points</div>
+                                            <div className="text-[10px] font-black uppercase tracking-widest text-black/80">
+                                                {profile?.full_name || 'Adventurer'}
+                                            </div>
+                                            <div className="text-[9px] font-bold uppercase tracking-widest" style={{ color: merchant.branding?.primaryColor || '#00A082' }}>
+                                                {profile?.loyalty_tier || 'Standard'} Tier
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -242,19 +265,19 @@ export default function KitchenStore({ merchant, products }: KitchenStoreProps) 
                 <div className="max-w-7xl mx-auto relative z-20 mb-8">
                     <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
                         <div>
-                            <span className="text-[10px] font-black uppercase tracking-[0.4em] text-[#D4AF37] block mb-4">Storefront Selection</span>
+                            <span className="text-[10px] font-black uppercase tracking-[0.4em] block mb-4" style={{ color: merchant.branding?.secondaryColor || '#D4AF37' }}>{merchant.customSettings?.cuisineType || 'THE ART OF FLAVOUR'}</span>
                             <h1 className="text-5xl md:text-8xl font-heading font-light tracking-tighter text-white leading-[0.85]">
-                                {merchant?.businessName || 'JAVA HOUSE'}<span className="text-[#D4AF37]">.</span>
+                                {merchant.businessName}<span style={{ color: merchant.branding?.secondaryColor || '#D4AF37' }}>.</span>
                             </h1>
                             <div className="flex items-center gap-6 mt-10 text-[11px] font-black uppercase tracking-widest text-white/40">
-                                <div className="flex items-center gap-2">
-                                    <Clock size={12} className="text-[#D4AF37]" /> 7:00 AM – 8:30 PM
+                                <div className="flex items-center gap-2 uppercase">
+                                    <Clock size={12} style={{ color: merchant.branding?.secondaryColor || '#D4AF37' }} /> {merchant.customSettings?.kitchenPrepTimeMin ? `${merchant.customSettings.kitchenPrepTimeMin}m` : '20m'} Prep
                                 </div>
-                                <div className="flex items-center gap-2">
-                                    <MapPin size={12} className="text-[#D4AF37]" /> 17 MIN ARRIVAL
+                                <div className="flex items-center gap-2 uppercase">
+                                    <MapPin size={12} style={{ color: merchant.branding?.secondaryColor || '#D4AF37' }} /> {merchant.address || 'Westlands'}
                                 </div>
-                                <div className="flex items-center gap-2">
-                                    <CreditCard size={12} className="text-[#D4AF37]" /> KES 70 DELIVERY
+                                <div className="flex items-center gap-2 uppercase">
+                                    <Heart size={12} style={{ color: merchant.branding?.secondaryColor || '#D4AF37' }} /> Artisan
                                 </div>
                             </div>
                         </div>
@@ -264,16 +287,22 @@ export default function KitchenStore({ merchant, products }: KitchenStoreProps) 
                     </div>
                 </div>
 
-                <BottomCurve fill="#D4AF37" />
+                <BottomCurve fill={merchant.branding?.secondaryColor || "#D4AF37"} />
             </section>
 
-            {/* 2. GOLD SECTION - THE CLEAN REBUILD */}
-            <section className="relative bg-[#D4AF37] text-gray-900 pb-48 min-h-screen">
+            {/* 2. SECONDARY COLOR SECTION */}
+            <section
+                className="relative text-gray-900 pb-48 min-h-screen"
+                style={{ backgroundColor: merchant.branding?.secondaryColor || '#D4AF37' }}
+            >
                 {/* Subtle Grain Overlay */}
                 <div className="absolute inset-0 z-0 opacity-[0.05] pointer-events-none bg-[url('https://grainy-gradients.vercel.app/noise.svg')] bg-repeat mix-blend-multiply" />
 
                 {/* MOBILE nav scroller (Sticky Dock) */}
-                <div className="lg:hidden sticky top-0 z-[150] bg-[#D4AF37] border-b border-black/[0.1] shadow-lg px-6">
+                <div
+                    className="lg:hidden sticky top-0 z-[150] border-b border-black/[0.1] shadow-lg px-6"
+                    style={{ backgroundColor: merchant.branding?.secondaryColor || '#D4AF37' }}
+                >
                     <div className="flex items-center gap-10 overflow-x-auto no-scrollbar py-6">
                         {categories.map((cat) => (
                             <button
@@ -410,9 +439,12 @@ export default function KitchenStore({ merchant, products }: KitchenStoreProps) 
                                     if (categoryProducts.length === 0) return null;
 
                                     return (
-                                        <div key={cat} id={`section-${cat}`} className="pt-2">
-                                            <div className="lg:sticky lg:top-0 z-10 bg-[#D4AF37]/90 backdrop-blur-md -mx-4 px-4 py-6 mb-8 lg:border-b border-black/[0.04] lg:shadow-sm">
-                                                <h2 className="text-2xl md:text-3xl font-heading font-black tracking-tight text-black">{cat}</h2>
+                                        <motion.div key={cat} id={`section-${cat}`} variants={staggerItem} className="scroll-mt-24 pt-2">
+                                            <div
+                                                className="lg:sticky lg:top-0 mb-8 lg:border-b border-black/5 pb-6 lg:backdrop-blur-md -mx-4 px-4 z-10"
+                                                style={{ backgroundColor: `${merchant.branding?.secondaryColor || '#D4AF37'}E6` }}
+                                            >
+                                                <h2 className="text-2xl md:text-3xl font-heading font-black tracking-tight text-black uppercase">{cat}</h2>
                                             </div>
 
                                             <motion.div
@@ -434,6 +466,21 @@ export default function KitchenStore({ merchant, products }: KitchenStoreProps) 
                                                             <div className="flex-1 px-4 py-2.5 min-w-0 flex flex-col justify-center">
                                                                 <h4 className="text-base font-heading font-black tracking-tight mb-0.5 line-clamp-1">{product.name}</h4>
                                                                 <div className="text-sm font-bold text-gray-900 mb-1">KES {product.price.toLocaleString()}</div>
+                                                                {product.preparationTimeMin && (
+                                                                    <div className="flex items-center gap-1 text-xs text-gray-500 mb-1">
+                                                                        <Clock size={12} />
+                                                                        <span>Ready in {product.preparationTimeMin} min</span>
+                                                                    </div>
+                                                                )}
+                                                                {product.tags && product.tags.length > 0 && (
+                                                                    <div className="flex flex-wrap gap-1 mb-1">
+                                                                        {product.tags.map((tag: string) => (
+                                                                            <span key={tag} className="text-[8px] font-bold bg-green-100 text-green-700 px-2 py-0.5 rounded-full">
+                                                                                {tag}
+                                                                            </span>
+                                                                        ))}
+                                                                    </div>
+                                                                )}
                                                                 {product.description && (
                                                                     <p className="text-[11px] text-black/50 font-medium leading-[1.2] line-clamp-2">
                                                                         {product.description}
@@ -448,6 +495,15 @@ export default function KitchenStore({ merchant, products }: KitchenStoreProps) 
                                                                     alt={product.name}
                                                                     className="w-full h-full object-cover"
                                                                 />
+
+                                                                {/* Unavailable Overlay */}
+                                                                {!product.isAvailable && (
+                                                                    <div className="absolute inset-0 bg-white/90 backdrop-blur-[1px] flex items-center justify-center">
+                                                                        <span className="bg-red-500 text-white text-[8px] font-black px-3 py-1 rounded-full shadow-lg">
+                                                                            UNAVAILABLE
+                                                                        </span>
+                                                                    </div>
+                                                                )}
 
                                                                 {/* Floating Controls Overlapping Image */}
                                                                 <div className="absolute bottom-2 right-2 z-20">
@@ -474,7 +530,11 @@ export default function KitchenStore({ merchant, products }: KitchenStoreProps) 
                                                                     ) : (
                                                                         <button
                                                                             onClick={() => addItem(product)}
-                                                                            className="w-9 h-9 bg-white text-black rounded-full flex items-center justify-center shadow-lg border border-black/[0.03] hover:bg-black hover:text-white transition-all transform hover:scale-110 active:scale-95"
+                                                                            disabled={!product.isAvailable}
+                                                                            className={`w-9 h-9 rounded-full flex items-center justify-center shadow-lg border transition-all transform ${product.isAvailable
+                                                                                ? 'bg-white text-black border-black/[0.03] hover:bg-black hover:text-white hover:scale-110 active:scale-95'
+                                                                                : 'bg-gray-300 text-gray-500 border-gray-400 cursor-not-allowed'
+                                                                                }`}
                                                                         >
                                                                             <Plus size={16} />
                                                                         </button>
@@ -485,7 +545,7 @@ export default function KitchenStore({ merchant, products }: KitchenStoreProps) 
                                                     );
                                                 })}
                                             </motion.div>
-                                        </div>
+                                        </motion.div>
                                     );
                                 })}
                             </div>
@@ -500,7 +560,7 @@ export default function KitchenStore({ merchant, products }: KitchenStoreProps) 
             <Footer />
 
             {/* 4. NEW GLASS CART (SHARED COMPONENT) */}
-            <GlassCart />
+            <GlassCart merchant={merchant} />
         </div>
     );
 }

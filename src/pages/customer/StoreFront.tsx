@@ -6,7 +6,7 @@ import {
     Info,
     Clock,
     Star,
-    CheckCircle2,
+
     Minus,
     Trash2,
     X,
@@ -24,17 +24,19 @@ import { useEffect, useState } from 'react';
 import KitchenStore from './store-types/KitchenStore';
 import PharmacyStore from './store-types/PharmacyStore';
 import SupermarketStore from './store-types/SupermarketStore';
+import { useAuth } from '../../context/AuthContext';
+import ProfileModal from "../../components/ui/shared/ProfileModal";
 
 export default function StoreFront() {
     const { id } = useParams();
     const navigate = useNavigate();
-    const { merchants, products, addOrder } = useMockDatabase();
+    const { profile } = useAuth();
+    const { merchants, products } = useMockDatabase();
     const { items: cartItems, addItem, updateQuantity, removeItem, merchantId: cartMerchantId, clearCart, total, itemCount } = useCart();
 
     const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const [isCheckingOut, setIsCheckingOut] = useState(false);
-    const [orderSuccess, setOrderSuccess] = useState<string | null>(null);
     const [showConflictModal, setShowConflictModal] = useState<{ product: any } | null>(null);
+    const [isProfileOpen, setIsProfileOpen] = useState(false);
 
     const merchant = merchants.find(m => m.id === id);
     const merchantProducts = products.filter(p => p.merchantId === id);
@@ -69,38 +71,6 @@ export default function StoreFront() {
     const isClosed = !merchant.isActive;
     const isIncomplete = !merchant.mpesaShortcode;
     const isBlocked = isClosed || isIncomplete;
-
-    const handlePlaceOrder = async () => {
-        setIsCheckingOut(true);
-        await new Promise(r => setTimeout(r, 1500));
-
-        const newOrder = {
-            id: `MZ-${Math.random().toString(36).substr(2, 6).toUpperCase()}`,
-            customer: {
-                name: "Kris K",
-                phone: "0712345678",
-                orders_count: 5
-            },
-            items: cartItems.map(i => ({
-                productId: i.id,
-                name: i.name,
-                quantity: i.quantity,
-                price: i.price,
-                options: merchant.type === 'Restaurant' ? ['Spicy'] : []
-            })),
-            total: total + 150,
-            status: 'AWAITING_MERCHANT_ACTION' as const,
-            time_placed: "Just now",
-            delivery_address: "Westlands, Nairobi",
-            placedAt: new Date()
-        };
-
-        addOrder(newOrder);
-        setOrderSuccess(newOrder.id);
-        clearCart();
-        // setIsCartOpen(false); // Removed as isCartOpen is now isMenuOpen
-        setIsCheckingOut(false);
-    };
 
     // Route to specialized layouts
     if (merchant.type === 'Restaurant') {
@@ -167,12 +137,20 @@ export default function StoreFront() {
 
                             <div className="mt-auto pt-8 border-t border-black/5">
                                 <div className="flex items-center gap-4 mb-4 px-4">
-                                    <div className="w-10 h-10 bg-black/5 rounded-full flex items-center justify-center">
-                                        <User size={18} className="text-black/40" />
+                                    <div className="w-10 h-10 bg-[#4A90E2]/10 rounded-full flex items-center justify-center border border-[#4A90E2]/20">
+                                        {profile?.full_name ? (
+                                            <span className="text-xs font-black text-[#4A90E2]">{profile.full_name.charAt(0).toUpperCase()}</span>
+                                        ) : (
+                                            <User size={18} className="text-[#4A90E2]" />
+                                        )}
                                     </div>
                                     <div>
-                                        <div className="text-[10px] font-black uppercase tracking-widest text-black/80">Guest Account</div>
-                                        <div className="text-[9px] font-bold text-black/40">Sign in to earn points</div>
+                                        <div className="text-[10px] font-black uppercase tracking-widest text-black/80">
+                                            {profile?.full_name || 'Adventurer'}
+                                        </div>
+                                        <div className="text-[9px] font-bold text-[#4A90E2] uppercase tracking-widest">
+                                            {profile?.loyalty_tier || 'Standard'} Tier
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -217,10 +195,14 @@ export default function StoreFront() {
                         )}
                         {/* Profile Button */}
                         <button
-                            onClick={() => { }}
-                            className="w-10 h-10 bg-gray-100 text-gray-400 rounded-full flex items-center justify-center hover:bg-gray-200 transition-all"
+                            onClick={() => setIsProfileOpen(true)}
+                            className="w-10 h-10 bg-gray-100 text-[#4A90E2] rounded-full flex items-center justify-center hover:bg-[#4A90E2]/10 transition-all border border-transparent hover:border-[#4A90E2]/20"
                         >
-                            <User size={20} />
+                            {profile?.full_name ? (
+                                <span className="text-xs font-black">{profile.full_name.charAt(0).toUpperCase()}</span>
+                            ) : (
+                                <User size={20} />
+                            )}
                         </button>
                     </div>
                 </div>
@@ -337,6 +319,12 @@ export default function StoreFront() {
                     />
                 </div>
             </div>
+
+            {/* Profile Modal */}
+            <ProfileModal
+                isOpen={isProfileOpen}
+                onClose={() => setIsProfileOpen(false)}
+            />
 
             {/* 🔵 LAYER 3: COMMERCE MECHANICS (The Menu) */}
             <div className="max-w-5xl mx-auto px-8 py-12 z-10 relative">
@@ -473,16 +461,16 @@ export default function StoreFront() {
                                                 <div className="flex items-center bg-white border border-gray-100 rounded-[1rem] p-1 shadow-sm">
                                                     <button
                                                         onClick={() => updateQuantity(item.id, -1)}
-                                                        className="w-8 h-8 flex items-center justify-center hover:bg-gray-50 rounded-lg transition-colors text-gray-400 hover:text-red-500"
+                                                        className="w-8 h-8 flex items-center justify-center hover:bg-gray-50 transition-colors text-gray-400 hover:text-red-500"
                                                     >
                                                         {item.quantity === 1 ? <Trash2 size={14} /> : <Minus size={14} />}
                                                     </button>
                                                     <span className="w-10 text-center text-sm font-black">{item.quantity}</span>
                                                     <button
                                                         onClick={() => updateQuantity(item.id, 1)}
-                                                        className="w-8 h-8 flex items-center justify-center hover:bg-gray-50 rounded-lg transition-colors text-gray-400 hover:text-black"
+                                                        className="w-8 h-8 flex items-center justify-center hover:bg-gray-50 transition-colors"
                                                     >
-                                                        <Plus size={14} />
+                                                        <Plus size={14} className="text-gray-400" />
                                                     </button>
                                                 </div>
                                                 <button
@@ -514,21 +502,11 @@ export default function StoreFront() {
                                 </div>
 
                                 <button
-                                    onClick={handlePlaceOrder}
-                                    disabled={isCheckingOut}
+                                    onClick={() => navigate('/checkout')}
                                     className="w-full bg-gray-900 text-white h-20 rounded-[1.75rem] font-black uppercase tracking-widest text-xs flex items-center justify-center gap-4 hover:bg-[#D4AF37] transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-2xl shadow-gray-200 group"
                                 >
-                                    {isCheckingOut ? (
-                                        <>
-                                            <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                            <span>Processing M-Pesa...</span>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <CreditCard size={18} className="group-hover:scale-110 transition-transform" />
-                                            <span>Commit Order</span>
-                                        </>
-                                    )}
+                                    <CreditCard size={18} className="group-hover:scale-110 transition-transform" />
+                                    <span>Commit Order</span>
                                 </button>
                                 <p className="text-[10px] text-center text-gray-400 font-bold uppercase tracking-widest leading-relaxed">
                                     Secure Payment via M-Pesa Express<br />A push will be sent to your phone
@@ -536,44 +514,6 @@ export default function StoreFront() {
                             </div>
                         </motion.div>
                     </>
-                )}
-            </AnimatePresence>
-
-            {/* Success Modal */}
-            <AnimatePresence>
-                {orderSuccess && (
-                    <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-gray-900/80 backdrop-blur-xl">
-                        <motion.div
-                            initial={{ scale: 0.9, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            className="bg-white rounded-[3rem] p-12 max-w-sm w-full shadow-2xl text-center border border-white"
-                        >
-                            <div className="w-24 h-24 bg-green-50 text-green-600 rounded-full flex items-center justify-center mb-8 mx-auto ring-8 ring-green-100/50">
-                                <CheckCircle2 size={48} />
-                            </div>
-                            <h3 className="text-3xl font-heading font-black mb-2 tracking-tighter">Confirmed<span className="text-[#D4AF37]">.</span></h3>
-                            <p className="text-gray-500 text-sm mb-6 font-medium leading-relaxed">
-                                Order <span className="text-gray-900 font-bold">#{orderSuccess}</span> is being prepared with legacy standards.
-                            </p>
-                            <div className="bg-[#FDFBF7] p-6 rounded-[2rem] mb-10 border border-gray-100 flex items-center justify-between text-left">
-                                <div>
-                                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em] mb-1">Time</p>
-                                    <p className="font-heading font-black text-2xl tracking-tighter">25-30<span className="text-xs ml-1 font-bold text-gray-400">MIN</span></p>
-                                </div>
-                                <div className="h-10 w-[1px] bg-gray-200" />
-                                <div className="text-right">
-                                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em] mb-1">Status</p>
-                                    <p className="font-black text-green-600 uppercase tracking-widest text-[10px]">Preparing</p>
-                                </div>
-                            </div>
-                            <button
-                                onClick={() => navigate('/partner/dashboard')}
-                                className="w-full bg-gray-900 text-white py-5 rounded-2xl font-black uppercase tracking-widest text-xs hover:bg-[#D4AF37] transition-all shadow-xl shadow-gray-200"
-                            >
-                                Track Legacy Link
-                            </button>
-                        </motion.div>
-                    </div>
                 )}
             </AnimatePresence>
         </div>

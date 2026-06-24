@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, ReactNode } from 'react';
+import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { Product } from '../types/schema';
 
 export interface CartItem extends Product {
@@ -20,8 +20,22 @@ interface CartContextData {
 const CartContext = createContext<CartContextData | undefined>(undefined);
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
-    const [items, setItems] = useState<CartItem[]>([]);
-    const [merchantId, setMerchantId] = useState<string | null>(null);
+    const [items, setItems] = useState<CartItem[]>(() => {
+        const saved = localStorage.getItem('muncheez_cart_items');
+        return saved ? JSON.parse(saved) : [];
+    });
+    const [merchantId, setMerchantId] = useState<string | null>(() => {
+        return localStorage.getItem('muncheez_cart_merchantId');
+    });
+
+    useEffect(() => {
+        localStorage.setItem('muncheez_cart_items', JSON.stringify(items));
+    }, [items]);
+
+    useEffect(() => {
+        if (merchantId) localStorage.setItem('muncheez_cart_merchantId', merchantId);
+        else localStorage.removeItem('muncheez_cart_merchantId');
+    }, [merchantId]);
 
     const addItem = (product: Product, quantity: number = 1) => {
         // Enforce single-merchant cart (Nairobi operational reality)

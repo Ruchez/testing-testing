@@ -1,71 +1,151 @@
 import { useState } from "react";
 import { BrowserRouter as Router, Routes, Route, useLocation } from "react-router-dom";
-import Navbar from "./components/Navbar";
-import Home from "./pages/Home";
-import Login from "./pages/Login";
-import Signup from "./pages/Signup";
-import PartnerLogin from "./pages/PartnerLogin";
-import PartnerSignup from "./pages/PartnerSignup";
-import CourierLogin from "./pages/CourierLogin";
-import CourierSignup from "./pages/CourierSignup";
-import LegalPage from "./pages/LegalPage";
-import AdminLogin from "./pages/AdminLogin";
-import WelcomeScreen from "./components/WelcomeScreen";
-import ComingSoon from "./pages/ComingSoon";
-import OurStory from "./pages/OurStory";
-import MerchantDashboard from "./pages/MerchantDashboard";
-import MerchantOnboarding from './pages/MerchantOnboarding';
-import StoreListing from './pages/customer/StoreListing';
-import StoreFront from './pages/customer/StoreFront';
-import VerifyEmail from './pages/auth/VerifyEmail';
-import ForgotPassword from './pages/auth/ForgotPassword';
-import ResetPassword from './pages/auth/ResetPassword';
-
 import { AuthProvider } from "./context/AuthContext";
+import { MockDatabaseProvider } from "./context/MockDatabaseContext";
 import ProtectedRoute from "./components/ProtectedRoute";
+import WelcomeScreen from "./components/layout/WelcomeScreen";
+
+// Layout Silos (only for dashboards — NOT for login/signup pages)
+import CustomerLayout from "./layouts/CustomerLayout";
+import MerchantLayout from "./layouts/MerchantLayout";
+import CourierLayout from "./layouts/CourierLayout";
+import AdminLayout from "./layouts/AdminLayout";
+
+// Shared
+import Navbar from "./components/layout/Navbar";
+import ActiveOrderFloat from "./components/ui/shared/ActiveOrderFloat";
+
+// Common
+import LegalPage from "./pages/common/LegalPage";
+import ComingSoon from "./pages/common/ComingSoon";
+import OurStory from "./pages/common/OurStory";
+
+// Auth (shared utility — no silo guard needed)
+import VerifyEmail from "./pages/auth/VerifyEmail";
+import ForgotPassword from "./pages/auth/ForgotPassword";
+import ResetPassword from "./pages/auth/ResetPassword";
+
+// Customer App
+import Home from "./pages/customer/Home";
+import Login from "./pages/customer/Login";
+import Signup from "./pages/customer/Signup";
+import StoreListing from "./pages/customer/StoreListing";
+import StoreFront from "./pages/customer/StoreFront";
+import CheckoutView from "./pages/customer/CheckoutView";
+import OrderStatus from "./pages/customer/OrderStatus";
+
+// Merchant (Partner) App
+import PartnerLogin from "./pages/merchant/PartnerLogin";
+import PartnerSignup from "./pages/merchant/PartnerSignup";
+import MerchantDashboard from "./pages/merchant/Dashboard";
+import MerchantOnboarding from "./pages/merchant/Onboarding";
+
+// Courier App
+import CourierLogin from "./pages/courier/Login";
+import CourierSignup from "./pages/courier/Signup";
+import RiderDashboard from "./pages/courier/Dashboard";
+
+// Admin App
+import AdminLogin from "./pages/admin/Login";
+import AdminDashboard from "./pages/admin/Dashboard";
+import Orders from "./pages/admin/Orders";
+import Merchants from "./pages/admin/Merchants";
+import Riders from "./pages/admin/Riders";
+import Customers from "./pages/admin/Customers";
+import Inventory from "./pages/admin/Inventory";
+import Financials from "./pages/admin/Financials";
+import Marketing from "./pages/admin/Marketing";
+import Support from "./pages/admin/Support";
+import Settings from "./pages/admin/Settings";
 
 function AppContent() {
   const location = useLocation();
-  // Navbar shows on homepage and Our Story
-  const showNavbar = location.pathname === '/' || location.pathname === '/our-story';
+  const showNavbar = location.pathname === "/" || location.pathname === "/our-story";
+  const showCartFloat =
+    location.pathname.startsWith("/c/store/") || location.pathname === "/c/stores";
 
   return (
     <>
       {showNavbar && <Navbar />}
+      {showCartFloat && <ActiveOrderFloat />}
+
       <Routes>
-        <Route path="/" element={<Home />} />
-
-        {/* Customer Routes (The Genesis Loop) */}
-        <Route path="/c/stores" element={<StoreListing />} />
-        <Route path="/c/store/:id" element={<StoreFront />} />
-
-        <Route path="/social" element={<ComingSoon />} />
-        <Route path="/our-story" element={<OurStory />} />
-        <Route path="/coming-soon" element={<ComingSoon />} />
+        {/* ── SHARED UTILITY (no silo — fully public) ─────────────────── */}
         <Route path="/legal/:slug" element={<LegalPage />} />
-        {/* Client Auth */}
-        <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
+        <Route path="/social" element={<ComingSoon />} />
+        <Route path="/coming-soon" element={<ComingSoon />} />
+        <Route path="/our-story" element={<OurStory />} />
         <Route path="/auth/verify-email" element={<VerifyEmail />} />
         <Route path="/auth/forgot-password" element={<ForgotPassword />} />
         <Route path="/auth/reset-password" element={<ResetPassword />} />
-        {/* Partner Auth */}
+
+        {/* ── CUSTOMER APP ─────────────────────────────────────────────── */}
+        {/* Public customer pages — inside CustomerLayout so Navbar stays customer-aware */}
+        <Route element={<CustomerLayout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+          <Route path="/c/stores" element={<StoreListing />} />
+          <Route path="/c/store/:id" element={<StoreFront />} />
+          <Route path="/checkout" element={<CheckoutView />} />
+          <Route path="/order/:orderId" element={<OrderStatus />} />
+        </Route>
+
+        {/* ── MERCHANT PORTAL ──────────────────────────────────────────── */}
+        {/* Login + Signup: PUBLIC — no silo guard, anyone can visit */}
         <Route path="/partner/login" element={<PartnerLogin />} />
         <Route path="/partner/signup" element={<PartnerSignup />} />
         <Route path="/partner/onboarding" element={<MerchantOnboarding />} />
+        {/* Dashboard: PROTECTED — silo enforces merchant-only access */}
         <Route
           path="/partner/dashboard"
           element={
-            <ProtectedRoute>
-              <MerchantDashboard />
-            </ProtectedRoute>
+            <MerchantLayout>
+              <ProtectedRoute requiredRole="merchant">
+                <MerchantDashboard />
+              </ProtectedRoute>
+            </MerchantLayout>
           }
         />
-        {/* Courier Auth */}
+
+        {/* ── COURIER / FLEETOS TERMINAL ───────────────────────────────── */}
+        {/* Login + Signup: PUBLIC — no silo guard */}
         <Route path="/courier/login" element={<CourierLogin />} />
         <Route path="/courier/signup" element={<CourierSignup />} />
-        {/* Admin Auth */}
+        {/* Dashboard: PROTECTED — silo enforces courier-only access */}
+        <Route
+          path="/courier/dashboard"
+          element={
+            <CourierLayout>
+              <ProtectedRoute requiredRole="courier">
+                <RiderDashboard />
+              </ProtectedRoute>
+            </CourierLayout>
+          }
+        />
+
+        {/* ── ADMIN CONSOLE ────────────────────────────────────────────── */}
         <Route path="/admin/login" element={<AdminLogin />} />
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute requiredRole="admin">
+              <AdminLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="dashboard" element={<AdminDashboard />} />
+          <Route path="orders" element={<Orders />} />
+          <Route path="merchants" element={<Merchants />} />
+          <Route path="riders" element={<Riders />} />
+          <Route path="customers" element={<Customers />} />
+          <Route path="products" element={<Inventory />} />
+          <Route path="financials" element={<Financials />} />
+          <Route path="marketing" element={<Marketing />} />
+          <Route path="support" element={<Support />} />
+          <Route path="settings" element={<Settings />} />
+          <Route path="*" element={<AdminDashboard />} />
+        </Route>
       </Routes>
     </>
   );
@@ -73,23 +153,24 @@ function AppContent() {
 
 function App() {
   const [showWelcome, setShowWelcome] = useState(() => {
-    // Only show if we haven't seen it in this session
-    return !sessionStorage.getItem('welcomeShown');
+    return !sessionStorage.getItem("welcomeShown");
   });
 
   const handleWelcomeComplete = () => {
     setShowWelcome(false);
-    sessionStorage.setItem('welcomeShown', 'true');
+    sessionStorage.setItem("welcomeShown", "true");
   };
 
   return (
     <Router>
-      <AuthProvider>
-        <div className="font-sans antialiased text-gray-900 bg-white">
-          {showWelcome && <WelcomeScreen onComplete={handleWelcomeComplete} />}
-          <AppContent />
-        </div>
-      </AuthProvider>
+      <MockDatabaseProvider>
+        <AuthProvider>
+          <div className="font-sans antialiased text-gray-900 bg-white">
+            {showWelcome && <WelcomeScreen onComplete={handleWelcomeComplete} />}
+            <AppContent />
+          </div>
+        </AuthProvider>
+      </MockDatabaseProvider>
     </Router>
   );
 }

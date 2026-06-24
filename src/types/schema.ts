@@ -24,6 +24,43 @@ export interface Merchant {
     // Operational Toggles (Nairobi Specific)
     isActive: boolean;
     mpesaShortcode: string;
+    // Operational Metrics (Production)
+    deliveryFee?: number;
+    operatingHours?: string;
+    address?: string;
+    // Financials
+    taxRate?: number; // e.g., 16 for VAT
+    mpesaTillNumber?: string;
+
+    // Notifications
+    notificationEmail?: string;
+    notificationPhone?: string;
+
+    // UI Customization
+    branding?: {
+        primaryColor: string;
+        secondaryColor: string;
+        bannerUrl?: string;
+    };
+
+    // Dynamic Settings (Sector Specifics)
+    customSettings?: {
+        // Restaurant
+        kitchenPrepTimeMin?: number;
+        cutleryRequired?: boolean;
+        dietaryTags?: string[];
+
+        // Pharmacy
+        pharmacistName?: string;
+        licenseNumber?: string;
+        acceptInsurance?: boolean;
+
+        // Supermarket
+        lowStockThreshold?: number;
+        bulkPurchaseLimit?: number;
+
+        [key: string]: any;
+    };
 }
 
 // 2. Merchant Location (Branch)
@@ -48,18 +85,24 @@ export interface Product {
     description?: string;
     price: number;
     imageUrl?: string;
-    isAvailable: boolean;
+    isAvailable: boolean; // Required - controls cart availability
+
+    // Universal Fields (All Merchant Types)
+    categoryId?: string; // "Starters", "Mains", "Dairy", "Medicine"
+    isFeatured?: boolean; // Promotes to hero sections/deals
+    tags?: string[]; // ["Vegan", "Gluten-Free", "Sale", "New"]
 
     // Restaurant Specific
-    categoryId?: string; // "Starters", "Mains"
-    preparationTimeMin?: number;
+    preparationTimeMin?: number; // Customer expectation: "Ready in 15 min"
 
     // Retail Specific (Supermarket/Pharmacy)
     sku?: string;
     stockLevel?: number;
     barcode?: string;
-    isPrescriptionRequired?: boolean; // Pharmacy
     vatRate?: number; // 16% standard
+
+    // Pharmacy Specific
+    isPrescriptionRequired?: boolean; // Compliance requirement
 }
 
 // 4. Order (The "Process")
@@ -83,6 +126,7 @@ export type OrderStatus =
 
 export interface Order {
     id: string;
+    merchantId: string; // Link to Merchant
     customer: {
         id?: string;
         name: string;
@@ -108,4 +152,70 @@ export interface Order {
     time_placed?: string; // For display: "2 mins ago"
     delivery_address?: string;
     notes?: string;
+    riderId?: string; // Link to assigned Rider
+}
+
+// Merchant Management Types
+export interface MerchantWarning {
+    id: string;
+    merchantId: string;
+    severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+    reason: string;
+    details: string;
+    issuedBy: string;
+    issuedAt: Date;
+    acknowledged?: boolean;
+}
+
+export interface MerchantComplaint {
+    id: string;
+    merchantId: string;
+    category: 'QUALITY' | 'DELIVERY' | 'BEHAVIOR' | 'FRAUD' | 'OTHER';
+    priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+    subject: string;
+    description: string;
+    filedBy: string;
+    filedAt: Date;
+    status: 'OPEN' | 'INVESTIGATING' | 'RESOLVED' | 'CLOSED';
+    resolution?: string;
+}
+
+export interface Rider {
+    id: string;
+    name: string;
+    phone: string;
+    vehicleType: 'Motorbike' | 'Bicycle' | 'Foot' | 'Car';
+    isOnline: boolean;
+    status: 'IDLE' | 'BUSY' | 'AWAY' | 'PICKING_UP' | 'DELIVERING';
+    currentOrderId?: string;
+    earnings: {
+        today: number;
+        weekly?: number;
+        total?: number;
+    };
+    currentLocation?: {
+        lat: number;
+        lng: number;
+    };
+    // v1.1 Fleet Suite Extensions
+    wallet: {
+        balance: number;
+        pending: number;
+    };
+    performance: {
+        rating: number;
+        acceptanceRate: number;
+        reliabilityScore: number;
+        completionRate: number;
+        onTimeRate: number;
+    };
+    vehicle?: {
+        make: string;
+        model: string;
+        plate: string;
+    };
+    documents?: Array<{
+        type: string;
+        status: 'VERIFIED' | 'EXPIRED' | 'PENDING';
+    }>;
 }

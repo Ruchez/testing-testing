@@ -1,14 +1,75 @@
+import { useState, useMemo } from 'react';
 import {
     Search,
     Star,
     MoreHorizontal,
-    Phone,
-    MapPin,
-    ShieldAlert,
-    AlertTriangle
+    Phone
 } from 'lucide-react';
+import { Order } from '../../types/schema';
 
-export default function CustomersView() {
+interface CustomersViewProps {
+    orders?: Order[];
+}
+
+interface CustomerProfile {
+    id: string;
+    name: string;
+    phone: string;
+    orderCount: number;
+    totalSpent: number;
+    lastOrderDate: Date;
+    tier: 'VIP' | 'Regular' | 'New';
+    status: 'Active' | 'Inactive' | 'Flagged';
+}
+
+export default function CustomersView({ orders = [] }: CustomersViewProps) {
+    const [searchQuery, setSearchQuery] = useState('');
+
+    // Aggregate customers from orders
+    const customers = useMemo(() => {
+        const customerMap = new Map<string, CustomerProfile>();
+
+        orders.forEach(order => {
+            const phone = order.customer.phone;
+
+            if (!customerMap.has(phone)) {
+                customerMap.set(phone, {
+                    id: order.customer.id || phone,
+                    name: order.customer.name,
+                    phone: order.customer.phone,
+                    orderCount: 0,
+                    totalSpent: 0,
+                    lastOrderDate: new Date(0), // Epoch
+                    tier: 'New',
+                    status: 'Active'
+                });
+            }
+
+            const profile = customerMap.get(phone)!;
+            profile.orderCount += 1;
+            profile.totalSpent += order.total;
+
+            const orderDate = new Date(order.placedAt || Date.now());
+            if (orderDate > profile.lastOrderDate) {
+                profile.lastOrderDate = orderDate;
+            }
+
+            // Determine Tier
+            if (profile.totalSpent > 50000 || profile.orderCount > 20) {
+                profile.tier = 'VIP';
+            } else if (profile.orderCount > 5) {
+                profile.tier = 'Regular';
+            }
+        });
+
+        return Array.from(customerMap.values()).sort((a, b) => b.lastOrderDate.getTime() - a.lastOrderDate.getTime());
+    }, [orders]);
+
+    const filteredCustomers = customers.filter(c =>
+        c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        c.phone.includes(searchQuery)
+    );
+
     return (
         <div className="space-y-8">
             {/* Header */}
@@ -25,6 +86,8 @@ export default function CustomersView() {
                         <input
                             type="text"
                             placeholder="SEARCH PHONE / NAME..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
                             className="w-64 pl-8 pr-4 py-2 bg-transparent border-b border-gray-200 text-sm font-mono focus:outline-none focus:border-black transition-colors placeholder:text-gray-300 uppercase tracking-wider"
                         />
                     </div>
@@ -34,7 +97,7 @@ export default function CustomersView() {
             {/* Customers Grid */}
             <div className="grid grid-cols-1 gap-4">
                 {/* Header Row */}
-                <div className="grid grid-cols-12 gap-4 px-6 py-2 text-[10px] font-bold uppercase tracking-widest text-gray-400">
+                <div className="grid grid-cols-12 gap-4 px-6 py-2 text-[10px] font-bold uppercase tracking-widest text-gray-400 hidden md:grid">
                     <div className="col-span-4">Customer Profile</div>
                     <div className="col-span-2">Status / Tier</div>
                     <div className="col-span-3">Delivery Notes</div>
@@ -42,126 +105,61 @@ export default function CustomersView() {
                     <div className="col-span-1"></div>
                 </div>
 
-                {/* 1. VIP / Frequent Buyer */}
-                <div className="bg-white border-l-4 border-[#D4AF37] shadow-sm p-6 grid grid-cols-12 gap-4 items-center group hover:bg-gray-50 transition-colors">
-                    <div className="col-span-4">
-                        <div className="flex items-center gap-4">
-                            <div className="w-10 h-10 rounded-full bg-black text-[#D4AF37] flex items-center justify-center font-bold font-heading text-lg">
-                                KO
-                            </div>
-                            <div>
-                                <h3 className="font-bold text-gray-900">Kevin Omondi</h3>
-                                <div className="flex items-center gap-2 text-xs text-gray-500 font-mono mt-1">
-                                    <Phone size={12} /> 0722 *** 456
+                {filteredCustomers.length === 0 ? (
+                    <div className="text-center py-12 text-gray-400 text-xs font-bold uppercase tracking-widest">
+                        No customers found.
+                    </div>
+                ) : (
+                    filteredCustomers.map((customer) => (
+                        <div key={customer.phone} className="bg-white border-l-4 border-gray-200 hover:border-[#D4AF37] shadow-sm p-6 grid grid-cols-1 md:grid-cols-12 gap-4 items-center group transition-colors">
+                            <div className="col-span-1 md:col-span-4">
+                                <div className="flex items-center gap-4">
+                                    <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold font-heading text-lg ${customer.tier === 'VIP' ? 'bg-black text-[#D4AF37]' : 'bg-gray-100 text-gray-400'
+                                        }`}>
+                                        {customer.name.substring(0, 2).toUpperCase()}
+                                    </div>
+                                    <div>
+                                        <h3 className="font-bold text-gray-900">{customer.name}</h3>
+                                        <div className="flex items-center gap-2 text-xs text-gray-500 font-mono mt-1">
+                                            <Phone size={12} /> {customer.phone}
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                    </div>
 
-                    <div className="col-span-2">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#D4AF37]/10 text-[#D4AF37] text-[10px] font-bold uppercase tracking-widest border border-[#D4AF37]/20">
-                            <Star size={10} fill="currentColor" /> Top Tier
-                        </span>
-                        <div className="text-[10px] text-gray-400 mt-1 font-mono">24 Orders</div>
-                    </div>
-
-                    <div className="col-span-3">
-                        <div className="flex items-start gap-2 text-xs text-gray-600 bg-gray-50 p-2 rounded border border-gray-100 italic">
-                            <MapPin size={12} className="shrink-0 mt-0.5 text-gray-400" />
-                            "Gate B, call me to open. Don't honk."
-                        </div>
-                    </div>
-
-                    <div className="col-span-2 text-right">
-                        <div className="font-mono font-bold text-gray-900">KES 45,200</div>
-                        <div className="text-[10px] text-gray-400">Last: 2 days ago</div>
-                    </div>
-
-                    <div className="col-span-1 flex justify-end">
-                        <button className="p-2 text-gray-300 hover:text-black transition-colors"><MoreHorizontal size={16} /></button>
-                    </div>
-                </div>
-
-                {/* 2. Flagged User (Fraud/Abuse) */}
-                <div className="bg-white border-l-4 border-red-500 shadow-sm p-6 grid grid-cols-12 gap-4 items-center group hover:bg-gray-50 transition-colors">
-                    <div className="col-span-4">
-                        <div className="flex items-center gap-4">
-                            <div className="w-10 h-10 rounded-full bg-red-50 text-red-500 flex items-center justify-center font-bold font-heading text-lg">
-                                !
+                            <div className="col-span-1 md:col-span-2 flex items-center md:block">
+                                <span className="md:hidden text-xs font-bold text-gray-400 w-24">TIER:</span>
+                                {customer.tier === 'VIP' ? (
+                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#D4AF37]/10 text-[#D4AF37] text-[10px] font-bold uppercase tracking-widest border border-[#D4AF37]/20">
+                                        <Star size={10} fill="currentColor" /> Top Tier
+                                    </span>
+                                ) : (
+                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-gray-100 text-gray-500 text-[10px] font-bold uppercase tracking-widest">
+                                        {customer.tier}
+                                    </span>
+                                )}
+                                <div className="text-[10px] text-gray-400 mt-1 font-mono ml-auto md:ml-0">{customer.orderCount} Orders</div>
                             </div>
-                            <div>
-                                <h3 className="font-bold text-gray-900 flex items-center gap-2">
-                                    Brian K.
-                                    <ShieldAlert size={14} className="text-red-500" />
-                                </h3>
-                                <div className="flex items-center gap-2 text-xs text-gray-500 font-mono mt-1">
-                                    <Phone size={12} /> 0733 *** 999
+
+                            <div className="col-span-1 md:col-span-3">
+                                {/* Mock Notes based on random logic or real data if available */}
+                                <div className="text-xs text-gray-400 italic">No specific notes.</div>
+                            </div>
+
+                            <div className="col-span-1 md:col-span-2 flex md:block justify-between md:text-right">
+                                <span className="md:hidden text-xs font-bold text-gray-400">LTV:</span>
+                                <div>
+                                    <div className="font-mono font-bold text-gray-900">KES {customer.totalSpent.toLocaleString()}</div>
+                                    <div className="text-[10px] text-gray-400">Last: {customer.lastOrderDate.toLocaleDateString()}</div>
                                 </div>
                             </div>
-                        </div>
-                    </div>
 
-                    <div className="col-span-2">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-red-50 text-red-600 text-[10px] font-bold uppercase tracking-widest border border-red-100">
-                            <AlertTriangle size={10} /> Flagged
-                        </span>
-                        <div className="text-[10px] text-red-400 mt-1 font-medium">Payment Disputes</div>
-                    </div>
-
-                    <div className="col-span-3">
-                        <div className="flex items-start gap-2 text-xs text-red-700 bg-red-50 p-2 rounded border border-red-100 font-medium">
-                            <ShieldAlert size={12} className="shrink-0 mt-0.5" />
-                            WARNING: Claims items missing frequently. Verify order before dispatch.
-                        </div>
-                    </div>
-
-                    <div className="col-span-2 text-right">
-                        <div className="font-mono font-bold text-gray-900">KES 2,400</div>
-                        <div className="text-[10px] text-gray-400">Last: 3 months ago</div>
-                    </div>
-
-                    <div className="col-span-1 flex justify-end">
-                        <button className="p-2 text-gray-300 hover:text-black transition-colors"><MoreHorizontal size={16} /></button>
-                    </div>
-                </div>
-
-                {/* 3. Regular Customer */}
-                <div className="bg-white border-l-4 border-gray-200 shadow-sm p-6 grid grid-cols-12 gap-4 items-center group hover:bg-gray-50 transition-colors">
-                    <div className="col-span-4">
-                        <div className="flex items-center gap-4">
-                            <div className="w-10 h-10 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center font-bold font-heading text-lg">
-                                SM
-                            </div>
-                            <div>
-                                <h3 className="font-bold text-gray-900">Sarah Mwenje</h3>
-                                <div className="flex items-center gap-2 text-xs text-gray-500 font-mono mt-1">
-                                    <Phone size={12} /> 0711 *** 222
-                                </div>
+                            <div className="col-span-1 flex justify-end">
+                                <button className="p-2 text-gray-300 hover:text-black transition-colors"><MoreHorizontal size={16} /></button>
                             </div>
                         </div>
-                    </div>
-
-                    <div className="col-span-2">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-gray-100 text-gray-500 text-[10px] font-bold uppercase tracking-widest">
-                            Standard
-                        </span>
-                        <div className="text-[10px] text-gray-400 mt-1 font-mono">3 Orders</div>
-                    </div>
-
-                    <div className="col-span-3">
-                        <div className="text-xs text-gray-400 italic">No specific notes.</div>
-                    </div>
-
-                    <div className="col-span-2 text-right">
-                        <div className="font-mono font-bold text-gray-900">KES 5,800</div>
-                        <div className="text-[10px] text-gray-400">Last: 1 week ago</div>
-                    </div>
-
-                    <div className="col-span-1 flex justify-end">
-                        <button className="p-2 text-gray-300 hover:text-black transition-colors"><MoreHorizontal size={16} /></button>
-                    </div>
-                </div>
-
+                    ))
+                )}
             </div>
         </div>
     );

@@ -8,11 +8,14 @@ import {
     Menu,
     X,
 } from 'lucide-react';
-import LocationModal from '../../components/LocationModal';
-import ProfileModal from '../../components/ProfileModal';
+import LocationModal from '../../components/marketing/LocationModal';
+import ProfileModal from '../../components/ui/shared/ProfileModal';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState, useMemo, useEffect } from 'react';
-import Footer from '../../components/Footer';
+import Footer from '../../components/layout/Footer';
+import { useAuth } from '../../context/AuthContext';
+import { useMockDatabase } from '../../context/MockDatabaseContext';
+import { Merchant } from '../../types/schema';
 
 // 1. BRAND PILLARS (Functional FOUNDATIONS)
 const SEGMENT_MAP: Record<string, { title: string; subtitle: string; description: string; categories: string[] }> = {
@@ -82,6 +85,8 @@ const MOOD_MAP: Record<string, { name: string; tagline: string; image: string; c
 
 export default function StoreListing() {
     const navigate = useNavigate();
+    const { profile } = useAuth();
+    const { merchants } = useMockDatabase(); // Get merchants from mock database
     const [searchParams] = useSearchParams();
     const activeView = searchParams.get('v') || 'general';
     const activeTag = searchParams.get('tag'); // Get the deep-link tag
@@ -119,65 +124,25 @@ export default function StoreListing() {
         }
     }, [activeView, activeTag]);
 
-    // Unified Market Data (Categorized by Brand Department)
-    // Unified Market Data (Categorized by Brand Department)
-    const MARKET_STORES = useMemo(() => [
-        // --- THE KITCHENS (Fine Dining to Street Eats) ---
-        { id: 'smocha-guy', name: 'Smocha Guy', promo: 'Hot & Fresh', status: 'Open until 22:00', rating: '99%', count: '(1.2k)', type: 'Local food', departments: ['kitchen'], tags: ['street-kings'], actionText: 'Order Now', image: 'https://images.unsplash.com/photo-1544025162-d76694265947?q=80&w=800' },
-        { id: 'hub-hotel', name: 'The Hub Hotel', promo: 'Gourmet Selection', status: 'Open until 23:00', rating: '97%', count: '(85)', type: 'Indian', departments: ['kitchen'], tags: ['kula-fiti'], actionText: 'Book Order', image: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?q=80&w=800' },
-        { id: 'street-kings-burgers', name: 'Street Kings Burgers', promo: '-20% Off', status: 'Open until 00:00', rating: '96%', count: '(900+)', type: 'Burgers', departments: ['kitchen'], tags: ['street-kings'], actionText: 'Grab a Bite', image: 'https://images.unsplash.com/photo-1550547660-d9450f859349?q=80&w=800' },
-        { id: 'java-ke', name: 'Java House', promo: 'Perfect Morning', status: 'Open until 22:00', rating: '96%', count: '(4k+)', type: 'Tea & coffee', departments: ['kitchen', 'bakes'], tags: ['morning-dew'], actionText: 'Coffee Break', image: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?q=80&w=800' },
-        { id: 'mama-oliech', name: 'Mama Oliech Fish', promo: 'Legendary Tilapia', status: 'Open until 21:00', rating: '98%', count: '(3k+)', type: 'Local food', departments: ['kitchen'], tags: ['kula-fiti'], actionText: 'Eat Fresh', image: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?q=80&w=800' },
-        { id: 'big-knife', name: 'Big Knife Shawarma', promo: '2 for 1 Tuesday', status: 'Open until 23:30', rating: '95%', count: '(1.1k)', type: 'Fast food', departments: ['kitchen'], actionText: 'Shawarma Run', image: 'https://images.unsplash.com/photo-1561651823-34fed0225304?q=80&w=800' },
-        { id: 'cjs', name: "CJ's Restaurant", promo: 'Always Open', status: 'Open until 22:30', rating: '97%', count: '(5k+)', type: 'Indian', departments: ['kitchen'], tags: ['kula-fiti'], actionText: 'Feast Now', image: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?q=80&w=800' },
-        { id: 'kfc-ke', name: 'KFC', promo: 'Bucket List', status: 'Open until 23:00', rating: '94%', count: '(8k+)', type: 'Fast food', departments: ['kitchen'], actionText: 'Finger Lickin', image: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?q=80&w=800' },
-        { id: 'alchemist', name: 'The Alchemist', promo: 'Bites & Vibes', status: 'Open until 04:00', rating: '92%', count: '(150)', type: 'Burgers', departments: ['kitchen'], tags: ['the-vault'], actionText: 'Vibe Check', image: 'https://images.unsplash.com/photo-1551024601-bec78aea704b?q=80&w=800' },
-        { id: 'habesha', name: 'Habesha Restaurant', promo: 'Authentic Ethiopian', status: 'Open until 22:00', rating: '98%', count: '(2k+)', type: 'Local food', departments: ['kitchen'], tags: ['kula-fiti'], actionText: 'Dine In', image: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?q=80&w=800' },
-        { id: 'chow-patty', name: 'Chow Patty', promo: 'Street Flavors', status: 'Open until 21:00', rating: '96%', count: '(1k+)', type: 'Indian', departments: ['kitchen'], tags: ['street-kings'], actionText: 'Order Chaat', image: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?q=80&w=800' },
-
-        // --- THE MARKET (Supermarkets & Mama Mboga) ---
-        { id: 'carrefour', name: 'Carrefour Hypermarket', promo: 'Daily Savings', status: 'Open until 22:00', rating: '95%', count: '(2k+)', type: 'Supermarket', departments: ['market'], actionText: 'Shop Fresh', image: 'https://images.unsplash.com/photo-1542838132-92c53300491e?q=80&w=800' },
-        { id: 'maathai', name: 'Maathai Supermarket', promo: 'Fresh Deals', status: 'Open until 21:30', rating: '91%', count: '(400+)', type: 'Supermarket', departments: ['market'], actionText: 'Fill Cart', image: 'https://images.unsplash.com/photo-1506617564039-2f3b650ad731?q=80&w=800' },
-        { id: 'naivas', name: 'Naivas', promo: 'Kenyas Own', status: 'Open until 21:00', rating: '92%', count: '(1.5k)', type: 'Supermarket', departments: ['market'], actionText: 'Shop Now', image: 'https://images.unsplash.com/photo-1506617564039-2f3b650ad731?q=80&w=800' },
-        { id: 'quickmart', name: 'Quickmart', promo: 'Flash Sale', status: 'Open until 22:00', rating: '93%', count: '(1.2k)', type: 'Supermarket', departments: ['market'], actionText: 'Stock Up', image: 'https://images.unsplash.com/photo-1542838132-92c53300491e?q=80&w=800' },
-        { id: 'mama-mboga', name: 'The Fresh Stall', promo: 'Mama Mboga Special', status: 'Open until 19:00', rating: '100%', count: '(45)', type: 'Mama Mboga', departments: ['market'], tags: ['kula-fiti', 'morning-dew'], actionText: 'Get Fresh', image: 'https://images.unsplash.com/photo-1488459711635-0c842799ed62?q=80&w=800' },
-        { id: 'zucchini', name: 'Zucchini Greengrocers', promo: 'Organic Pick', status: 'Open until 20:00', rating: '98%', count: '(900)', type: 'Supermarket', departments: ['market'], tags: ['kula-fiti'], actionText: 'Go Organic', image: 'https://images.unsplash.com/photo-1506617564039-2f3b650ad731?q=80&w=800' },
-        { id: 'chandarana', name: 'Chandarana Foodplus', promo: 'Luxury Goods', status: 'Open until 21:00', rating: '95%', count: '(800)', type: 'Supermarket', departments: ['market'], tags: ['the-vault'], actionText: 'Shop Global', image: 'https://images.unsplash.com/photo-1542838132-92c53300491e?q=80&w=800' },
-        { id: 'healthy-u', name: 'Healthy U', promo: 'Pure Wellness', status: 'Open until 20:00', rating: '97%', count: '(1.2k)', type: 'Wellness', departments: ['market', 'apothecary'], tags: ['kula-fiti'], actionText: 'Stay Fit', image: 'https://images.unsplash.com/photo-1587854692152-cbe660dbbb88?q=80&w=800' },
-        { id: 'tuskys', name: 'Tuskys', promo: 'Always Near', status: 'Open until 21:00', rating: '90%', count: '(600+)', type: 'Supermarket', departments: ['market'], actionText: 'Shop Now', image: 'https://images.unsplash.com/photo-1506617564039-2f3b650ad731?q=80&w=800' },
-        { id: 'cleanshelf', name: 'Cleanshelf', promo: 'Value First', status: 'Open until 21:30', rating: '91%', count: '(350)', type: 'Supermarket', departments: ['market'], actionText: 'Save More', image: 'https://images.unsplash.com/photo-1542838132-92c53300491e?q=80&w=800' },
-
-        // --- THE APOTHECARY (Health & Hydration) ---
-        { id: 'gathimaini', name: 'Gathimaini Pharmacy', promo: '24hr Care', status: 'Open 24/7', rating: '98%', count: '(200)', type: 'Pharmacy', departments: ['apothecary'], actionText: 'Get Essentials', image: 'https://images.unsplash.com/photo-1587854692152-cbe660dbbb88?q=80&w=800' },
-        { id: 'voda-water', name: 'Voda Water', promo: 'Pure Flow', status: 'Open until 18:00', rating: '100%', count: '(50)', type: 'Water', departments: ['apothecary'], tags: ['morning-dew'], actionText: 'Hydrate Now', image: 'https://images.unsplash.com/photo-1548839140-29a749e1cf4d?q=80&w=800' },
-        { id: 'goodlife', name: 'Goodlife Pharmacy', promo: 'Wellness Hub', status: 'Open 24/7', rating: '98%', count: '(800+)', type: 'Pharmacy', departments: ['apothecary'], actionText: 'Buy Health', image: 'https://images.unsplash.com/photo-1587854692152-cbe660dbbb88?q=80&w=800' },
-        { id: 'kasha', name: 'Kasha Wellness', promo: 'Discreet Delivery', status: 'Open until 20:00', rating: '99%', count: '(3k)', type: 'Wellness', departments: ['apothecary'], actionText: 'Shop Personal', image: 'https://images.unsplash.com/photo-1587854692152-cbe660dbbb88?q=80&w=800' },
-        { id: 'mydawa', name: 'MYDAWA', promo: 'Direct Meds', status: 'Open until 23:00', rating: '96%', count: '(1.8k)', type: 'Pharmacy', departments: ['apothecary'], actionText: 'Order Meds', image: 'https://images.unsplash.com/photo-1587854692152-cbe660dbbb88?q=80&w=800' },
-        { id: 'pure-distilled', name: 'Pure Distilled Water', promo: 'Bulk Supply', status: 'Open until 19:30', rating: '97%', count: '(90)', type: 'Water', departments: ['apothecary'], actionText: 'Refill Water', image: 'https://images.unsplash.com/photo-1548839140-29a749e1cf4d?q=80&w=800' },
-        { id: 'healthyu-wellness', name: 'Healthy U (Apothecary)', promo: 'Natural Health', status: 'Open until 20:00', rating: '97%', count: '(1k+)', type: 'Wellness', departments: ['apothecary'], tags: ['kula-fiti'], actionText: 'Shop Wellness', image: 'https://images.unsplash.com/photo-1587854692152-cbe660dbbb88?q=80&w=800' },
-        { id: 'water-mart', name: 'Water Mart', promo: 'Alkaline Water', status: 'Open until 18:00', rating: '98%', count: '(120)', type: 'Water', departments: ['apothecary'], actionText: 'Fresh Hydration', image: 'https://images.unsplash.com/photo-1548839140-29a749e1cf4d?q=80&w=800' },
-        { id: 'pharma-plus', name: 'PharmaPlus', promo: 'Family Care', status: 'Open 24/7', rating: '95%', count: '(500+)', type: 'Pharmacy', departments: ['apothecary'], actionText: 'Shop Health', image: 'https://images.unsplash.com/photo-1587854692152-cbe660dbbb88?q=80&w=800' },
-
-        // --- BAKES & BLOOMS (Bakeries & Florists) ---
-        { id: 'artcaffe-bakery', name: 'Artcaffe Bakery', promo: 'Fresh Sourdough', status: 'Open until 22:00', rating: '97%', count: '(2.5k)', type: 'Bakery', departments: ['bakes', 'kitchen'], tags: ['morning-dew'], actionText: 'Get Baked', image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?q=80&w=800' },
-        { id: 'karen-bakery', name: 'Karen Bakery', promo: 'Artisan Drops', status: 'Open until 19:00', rating: '99%', count: '(310)', type: 'Bakery', departments: ['bakes'], tags: ['morning-dew'], actionText: 'Sweet Treats', image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?q=80&w=800' },
-        { id: 'cake-city', name: 'Cake City', promo: 'Custom Drops', status: 'Open until 21:00', rating: '95%', count: '(1.1k)', type: 'Desserts', departments: ['bakes'], actionText: 'Party Ready', image: 'https://images.unsplash.com/photo-1501443762994-82bd5dace89a?q=80&w=800' },
-        { id: 'valentine-cake', name: 'Valentine Cake House', promo: 'Pure Sweetness', status: 'Open until 20:00', rating: '94%', count: '(400)', type: 'Desserts', departments: ['bakes'], actionText: 'Share Love', image: 'https://images.unsplash.com/photo-1501443762994-82bd5dace89a?q=80&w=800' },
-        { id: 'hives-pastry', name: 'The Hives Pastry', promo: 'Gourmet Selection', status: 'Open until 20:00', rating: '96%', count: '(150)', type: 'Desserts', departments: ['bakes'], actionText: 'Sweet Drops', image: 'https://images.unsplash.com/photo-1501443762994-82bd5dace89a?q=80&w=800' },
-        { id: 'the-bloom-bar', name: 'The Bloom Bar', promo: 'Curated Bouquets', status: 'Open until 18:00', rating: '99%', count: '(200)', type: 'Florist', departments: ['bakes'], tags: ['morning-dew'], actionText: 'Send Blooms', image: 'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?q=80&w=800' },
-        { id: 'flower-palace', name: 'Flower Palace', promo: 'Fresh Cut Drops', status: 'Open until 19:00', rating: '97%', count: '(80)', type: 'Florist', departments: ['bakes'], actionText: 'Pick Flowers', image: 'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?q=80&w=800' },
-
-        // --- THE MARKET RETAIL (Spirits & Boutiques) ---
-        { id: 'vault-spirits', name: 'The Vault Spirits', promo: 'Elite Reserves', status: 'Open until 02:00', rating: '99%', count: '(400+)', type: 'Liquor', departments: ['market'], tags: ['the-vault'], actionText: 'Unlock Premium', image: 'https://images.unsplash.com/photo-1569701881643-5671578e39a7?q=80&w=800' },
-        { id: 'fine-wine', name: 'Fine Wine Boutique', promo: 'Sommelier Selection', status: 'Open until 20:00', rating: '97%', count: '(120)', type: 'Liquor', departments: ['market'], tags: ['the-vault'], actionText: 'Shop Vintage', image: 'https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?q=80&w=800' },
-        { id: 'whisky-shop', name: 'The Whisky Shop', promo: 'Rare Malts', status: 'Open until 22:00', rating: '98%', count: '(300)', type: 'Liquor', departments: ['market'], tags: ['the-vault'], actionText: 'Collect Malts', image: 'https://images.unsplash.com/photo-1527281405159-eb56860c0428?q=80&w=800' },
-        { id: 'premium-cigars', name: 'The Cigar Lounge', promo: 'Hand-Rolled', status: 'Open until 00:00', rating: '99%', count: '(50)', type: 'Premium', departments: ['market'], tags: ['the-vault'], actionText: 'View Collection', image: 'https://images.unsplash.com/photo-1527281405159-eb56860c0428?q=80&w=800' },
-        { id: 'luxury-boutique', name: 'Maison Noir Boutique', promo: 'Curated Fashion', status: 'Open until 19:00', rating: '100%', count: '(15)', type: 'Boutique', departments: ['market'], tags: ['the-vault'], actionText: 'Shop Elite', image: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?q=80&w=800' }
-
-    ], []);
+    // Unified Market Data (Wired to MockDatabase for Production)
+    const MARKET_STORES = useMemo(() => {
+        return merchants.map((m: Merchant) => ({
+            id: m.id,
+            name: m.businessName,
+            promo: m.customSettings?.promo || '',
+            status: m.operatingHours || 'Open until 22:00',
+            rating: m.customSettings?.rating || '99%',
+            count: m.customSettings?.reviewCount || '(0)',
+            type: m.type,
+            departments: m.customSettings?.departments || ['kitchen'],
+            tags: m.customSettings?.tags || [],
+            actionText: 'Order Now',
+            image: m.coverImageUrl || 'https://images.unsplash.com/photo-1544025162-d76694265947?q=80&w=800'
+        }));
+    }, [merchants]);
 
     // Filter logic
-    const filteredMarketStores = MARKET_STORES.filter(store => {
+    const filteredMarketStores = MARKET_STORES.filter((store: any) => {
         // 1. Check if store belongs to the active view (if not 'general')
         const matchesView = activeView === 'general' || store.departments.includes(activeView as any);
 
@@ -189,7 +154,7 @@ export default function StoreListing() {
         // 3. Check search query
         const lowerCaseSearchQuery = searchQuery.toLowerCase();
         const matchesSearch = store.name.toLowerCase().includes(lowerCaseSearchQuery) ||
-            (store.tags && store.tags.some(tag => tag.toLowerCase().includes(lowerCaseSearchQuery)));
+            (store.tags && store.tags.some((tag: string) => tag.toLowerCase().includes(lowerCaseSearchQuery)));
 
         // 4. Check deep-link tag (if present)
         // NOTE: We now handle this via setSearchQuery effect above, so we don't need strict tag filtering here
@@ -325,12 +290,16 @@ export default function StoreListing() {
                     </div>
 
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-white text-black rounded-lg flex items-center justify-center shadow-lg cursor-pointer"><ShoppingBag size={18} /></div>
+                        <div className="w-10 h-10 bg-white text-black rounded-lg flex items-center justify-center shadow-lg cursor-pointer transition-transform hover:scale-105 active:scale-95"><ShoppingBag size={18} /></div>
                         <div
                             onClick={() => setIsProfileOpen(true)}
-                            className="hidden sm:flex w-10 h-10 bg-white/10 text-white/70 rounded-lg items-center justify-center border border-white/10 cursor-pointer hover:bg-white/20 transition-colors"
+                            className="hidden sm:flex w-10 h-10 bg-white/10 text-white rounded-lg items-center justify-center border border-white/10 cursor-pointer hover:bg-white/20 transition-all hover:scale-105 active:scale-95"
                         >
-                            <User size={18} />
+                            {profile?.full_name ? (
+                                <span className="text-xs font-black">{profile.full_name.charAt(0).toUpperCase()}</span>
+                            ) : (
+                                <User size={18} className="opacity-70" />
+                            )}
                         </div>
                     </div>
                 </div>
@@ -398,12 +367,20 @@ export default function StoreListing() {
 
                                 <div className="mt-auto pt-8 border-t border-black/5">
                                     <div className="flex items-center gap-4 mb-4 px-4">
-                                        <div className="w-10 h-10 bg-black/5 rounded-full flex items-center justify-center">
-                                            <User size={18} className="text-black/40" />
+                                        <div className="w-10 h-10 bg-[#4A90E2]/10 rounded-full flex items-center justify-center border border-[#4A90E2]/20">
+                                            {profile?.full_name ? (
+                                                <span className="text-xs font-black text-[#4A90E2]">{profile.full_name.charAt(0).toUpperCase()}</span>
+                                            ) : (
+                                                <User size={18} className="text-[#4A90E2]" />
+                                            )}
                                         </div>
                                         <div>
-                                            <div className="text-[10px] font-black uppercase tracking-widest text-black/80">Guest Account</div>
-                                            <div className="text-[9px] font-bold text-black/40">Sign in to earn points</div>
+                                            <div className="text-[10px] font-black uppercase tracking-widest text-black/80">
+                                                {profile?.full_name || 'Adventurer'}
+                                            </div>
+                                            <div className="text-[9px] font-bold text-[#4A90E2] uppercase tracking-widest">
+                                                {profile?.loyalty_tier || 'Standard'} Tier
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -521,8 +498,8 @@ export default function StoreListing() {
                     {/* Store Grid */}
                     {activeView === 'general' && searchQuery === '' && activeCategory === 'All' ? (
                         <div className="space-y-32">
-                            {['kitchen', 'market', 'bakes', 'apothecary'].map(dept => {
-                                const deptStores = MARKET_STORES.filter(s => s.departments.includes(dept as any));
+                            {['kitchen', 'market', 'bakes', 'apothecary'].map((dept: string) => {
+                                const deptStores = MARKET_STORES.filter((s: any) => s.departments.includes(dept as any));
                                 if (deptStores.length === 0) return null;
                                 const segmentConfig = SEGMENT_MAP[dept];
 
@@ -547,7 +524,7 @@ export default function StoreListing() {
                                             </button>
                                         </div>
                                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">
-                                            {deptStores.slice(0, 4).map((store, idx) => (
+                                            {deptStores.slice(0, 4).map((store: any, idx: number) => (
                                                 <StoreCard key={store.id} store={store} idx={idx} />
                                             ))}
                                         </div>
@@ -558,7 +535,7 @@ export default function StoreListing() {
                     ) : (
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">
                             <AnimatePresence mode='popLayout'>
-                                {filteredMarketStores.map((store, idx) => (
+                                {filteredMarketStores.map((store: any, idx: number) => (
                                     <StoreCard key={store.id} store={store} idx={idx} />
                                 ))}
                             </AnimatePresence>
